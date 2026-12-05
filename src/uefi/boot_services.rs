@@ -20,4 +20,8 @@ pub struct EfiBootServices {
     install_protocol_interface: usize,
     reinstall_protocol_interface: usize,
     uninstall_protocol_interface: usize,
+    calculate_crc32: usize,
+    copy_mem: usize,
+    set_mem: usize,
+    create_event_ex: usize,
 }
