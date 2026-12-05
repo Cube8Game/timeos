@@ -1,4 +1,4 @@
-use super::{text::EfiChar16, types::{EfiHandle, EfiStatus}};
+use super::{boot_services::EfiBootServices, text::EfiChar16, types::{EfiHandle, EfiStatus}};
 
 #[repr(C)]
 pub struct EfiTableHeader {
@@ -21,7 +21,7 @@ pub struct EfiSystemTable {
     standard_error_handle: EfiHandle,
     standard_error: *mut EfiSimpleTextOutputProtocol,
     runtime_services: usize, // TODO: Add actual EfiRuntimeServices struct
-    boot_services: usize, // TODO: Add actual EfiBootServices struct
+    boot_services: *mut EfiBootServices, 
     number_of_table_entries: usize,
     configuration_table: usize, // TODO: Add actual EfiConfigurationTable struct
 }
