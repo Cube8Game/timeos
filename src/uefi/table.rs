@@ -1,5 +1,7 @@
 use super::{
-    boot_services::EfiBootServices, text::{EfiChar16, EfiSimpleTextOutputProtocol}, types::EfiHandle,
+    boot_services::EfiBootServices,
+    text::{EfiChar16, EfiSimpleTextOutputProtocol},
+    types::EfiHandle,
 };
 
 #[repr(C)]

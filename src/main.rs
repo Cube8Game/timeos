@@ -5,7 +5,10 @@ use core::panic::PanicInfo;
 
 mod uefi;
 
-use uefi::{table::EfiSystemTable, text::EfiChar16};
+extern crate alloc;
+
+use alloc::string::ToString as _;
+use uefi::table::EfiSystemTable;
 
 #[global_allocator]
 static mut ALLOCATOR: uefi::alloc::EfiAllocator = uefi::alloc::EfiAllocator {
@@ -31,14 +34,6 @@ pub extern "efiapi" fn efi_main(
 
     let console_output_protocol = unsafe { system_table.console_out.as_mut().unwrap() };
 
-    let mut output = [EfiChar16(0); 14];
-
-    for (i, c) in "Hello, world!".chars().enumerate() {
-        output[i] = EfiChar16::from_char(c).unwrap();
-    }
-
-    unsafe {
-        console_output_protocol.print(&mut output);
-    }
+    console_output_protocol.print("Welcome to TimeOS".to_string());
     loop {}
 }
