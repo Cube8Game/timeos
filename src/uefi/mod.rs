@@ -1,4 +1,4 @@
-pub mod types;
+pub mod boot_services;
 pub mod table;
 pub mod text;
-pub mod boot_services;
+pub mod types;

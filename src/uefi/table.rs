@@ -1,4 +1,8 @@
-use super::{boot_services::EfiBootServices, text::EfiChar16, types::{EfiHandle, EfiStatus}};
+use super::{
+    boot_services::EfiBootServices,
+    text::EfiChar16,
+    types::{EfiHandle, EfiStatus},
+};
 
 #[repr(C)]
 pub struct EfiTableHeader {
@@ -21,21 +25,17 @@ pub struct EfiSystemTable {
     standard_error_handle: EfiHandle,
     pub standard_error: *mut EfiSimpleTextOutputProtocol,
     runtime_services: usize, // TODO: Add actual EfiRuntimeServices struct
-    pub boot_services: *mut EfiBootServices, 
+    pub boot_services: *mut EfiBootServices,
     number_of_table_entries: usize,
     configuration_table: usize, // TODO: Add actual EfiConfigurationTable struct
 }
 
 #[repr(C)]
 pub struct EfiSimpleTextOutputProtocol {
-    pub efi_text_reset: unsafe extern "efiapi" fn(
-        this: *mut Self,
-        extended_verification: bool
-    ) -> EfiStatus,
-    pub efi_text_string: unsafe extern "efiapi" fn(
-        this: *mut Self,
-        string: *mut EfiChar16
-    ) -> EfiStatus,
+    pub efi_text_reset:
+        unsafe extern "efiapi" fn(this: *mut Self, extended_verification: bool) -> EfiStatus,
+    pub efi_text_string:
+        unsafe extern "efiapi" fn(this: *mut Self, string: *mut EfiChar16) -> EfiStatus,
     efi_text_test_string: usize,
     efi_text_query_mode: usize,
     efi_text_set_mode: usize,
@@ -48,8 +48,6 @@ pub struct EfiSimpleTextOutputProtocol {
 
 impl EfiSimpleTextOutputProtocol {
     pub unsafe fn print(&mut self, s: &mut [EfiChar16]) -> EfiStatus {
-        unsafe {
-            (self.efi_text_string)(self, s.as_mut_ptr())
-        }
+        unsafe { (self.efi_text_string)(self, s.as_mut_ptr()) }
     }
 }

@@ -17,9 +17,8 @@ pub extern "efiapi" fn efi_main(
     _image_handle: usize, // TODO: Replace with actual image handle type
     system_table: *mut EfiSystemTable,
 ) -> ! {
-    let console_output_protocol = unsafe {
-        system_table.as_mut().unwrap().console_out.as_mut().unwrap()
-    };
+    let console_output_protocol =
+        unsafe { system_table.as_mut().unwrap().console_out.as_mut().unwrap() };
 
     let mut output = [EfiChar16(0); 14];
 
