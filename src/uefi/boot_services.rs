@@ -83,6 +83,7 @@
 
 use super::table::EfiTableHeader;
 
+#[repr(C)]
 pub struct EfiBootServices {
     header: EfiTableHeader,
     raise_tpl: usize,
