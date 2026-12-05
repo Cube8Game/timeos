@@ -1,6 +1,6 @@
 use super::{
     boot_services::EfiBootServices,
-    text::{EfiChar16, EfiSimpleTextOutputProtocol},
+    text::{EfiChar16, output::EfiSimpleTextOutputProtocol},
     types::EfiHandle,
 };
 
