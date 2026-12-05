@@ -1,5 +1,7 @@
 use core::ffi::c_void;
 
+use crate::uefi::types::EfiStatus;
+
 use super::{table::EfiTableHeader, types::EfiMemoryType};
 
 #[repr(C)]
@@ -11,8 +13,8 @@ pub struct EfiBootServices {
     allocate_pages: usize,
     free_pages: usize,
     get_memory_map: usize,
-    pub allocate_pool: fn(pool_type: EfiMemoryType, size: usize, buffer: *mut *mut c_void) -> usize,
-    pub free_pool: fn(buffer: *mut c_void) -> usize,
+    pub allocate_pool: fn(pool_type: EfiMemoryType, size: usize, buffer: *mut *mut c_void) -> EfiStatus,
+    pub free_pool: fn(buffer: *mut c_void) -> EfiStatus,
     create_event: usize,
     set_timer: usize,
     wait_for_event: usize,

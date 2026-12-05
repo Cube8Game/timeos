@@ -1,5 +1,7 @@
 use core::alloc::GlobalAlloc;
 
+use crate::uefi::types::EfiStatus;
+
 use super::boot_services::EfiBootServices;
 
 pub struct EfiAllocator {
@@ -18,7 +20,7 @@ unsafe impl GlobalAlloc for EfiAllocator {
             layout.size(),
             &mut buffer,
         );
-        if status == 0 {
+        if status == EfiStatus(0) {
             buffer as *mut u8
         } else {
             core::ptr::null_mut()

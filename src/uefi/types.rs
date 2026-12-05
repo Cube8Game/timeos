@@ -3,6 +3,7 @@ use core::ffi::c_void;
 pub type EfiHandle = *mut c_void;
 
 #[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EfiStatus(pub usize);
 
 // EFI memory allocation types
@@ -12,6 +13,7 @@ pub struct EfiStatus(pub usize);
 // pub type EfiPhysicalAddress = u64;
 
 // #[repr(C)]
+// #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 // pub enum EfiAllocateType {
 //     AllocateAnyPages,
 //     AllocateMaxAddress,
@@ -20,6 +22,7 @@ pub struct EfiStatus(pub usize);
 // }
 
 #[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EfiMemoryType {
     EfiReservedMemoryType,
     EfiLoaderCode,
