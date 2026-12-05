@@ -5,6 +5,7 @@ use super::{
 };
 
 #[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct EfiTableHeader {
     signature: u64,
     revision: u32,
@@ -14,6 +15,7 @@ pub struct EfiTableHeader {
 }
 
 #[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct EfiSystemTable {
     header: EfiTableHeader,
     firmware_vendor: *const EfiChar16,
@@ -31,6 +33,7 @@ pub struct EfiSystemTable {
 }
 
 #[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct EfiSimpleTextOutputProtocol {
     pub efi_text_reset:
         unsafe extern "efiapi" fn(this: *mut Self, extended_verification: bool) -> EfiStatus,
