@@ -33,7 +33,12 @@ pub extern "efiapi" fn efi_main(
     }
 
     let console_output_protocol = unsafe { system_table.console_out.as_mut().unwrap() };
+    let console_input_protocol = unsafe { system_table.console_in.as_mut().unwrap() };
 
     writeln!(console_output_protocol, "Welcome to TimeOS").unwrap();
-    loop {}
+    loop {
+        if let Some(c) = console_input_protocol.read_key() {
+            write!(console_output_protocol, "{}", c).unwrap();
+        }
+    }
 }

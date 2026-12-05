@@ -1,6 +1,6 @@
 use super::{
     boot_services::EfiBootServices,
-    text::{EfiChar16, output::EfiSimpleTextOutputProtocol},
+    text::{EfiChar16, input::EfiSimpleTextInputProtocol, output::EfiSimpleTextOutputProtocol},
     types::EfiHandle,
 };
 
@@ -21,7 +21,7 @@ pub struct EfiSystemTable {
     firmware_vendor: *const EfiChar16,
     firmware_revision: u32,
     console_in_handle: EfiHandle,
-    console_in: usize, // TODO: Add actual EfiSimpleTextInputProtocol struct
+    pub console_in: *mut EfiSimpleTextInputProtocol,
     console_out_handle: EfiHandle,
     pub console_out: *mut EfiSimpleTextOutputProtocol,
     standard_error_handle: EfiHandle,
