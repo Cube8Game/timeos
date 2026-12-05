@@ -7,7 +7,7 @@ mod uefi;
 
 extern crate alloc;
 
-use alloc::string::ToString as _;
+use core::fmt::Write as _;
 use uefi::table::EfiSystemTable;
 
 #[global_allocator]
@@ -34,6 +34,6 @@ pub extern "efiapi" fn efi_main(
 
     let console_output_protocol = unsafe { system_table.console_out.as_mut().unwrap() };
 
-    console_output_protocol.print("Welcome to TimeOS".to_string());
+    writeln!(console_output_protocol, "Welcome to TimeOS").unwrap();
     loop {}
 }

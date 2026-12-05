@@ -1,6 +1,8 @@
 extern crate alloc;
 
-use alloc::{string::String, vec::Vec};
+use core::fmt::self;
+
+use alloc::{string::{String, ToString as _}, vec::Vec};
 
 use super::types::EfiStatus;
 
@@ -51,13 +53,16 @@ pub struct EfiSimpleTextOutputProtocol {
     simple_text_output_mode: usize,
 }
 
-impl EfiSimpleTextOutputProtocol {
-    /// Prints a `String` to the console output. The `String` is converted to `EfiChar16` and passed to the UEFI text output protocol.
-    /// Returns an `EfiStatus` indicating the success or failure of the operation.
-    pub fn print(&mut self, s: String) -> EfiStatus {
+impl fmt::Write for EfiSimpleTextOutputProtocol {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
         let mut efi_string =
-            EfiChar16::from_string(s).expect("Failed to convert string to EfiChar16");
+            EfiChar16::from_string(s.to_string()).ok_or(fmt::Error)?; // Convert the Rust string to a null-terminated EfiChar16 vector
         // SAFETY: EfiChar16::from_string(s) will always return a null-terminated string, and the pointer is valid for the duration of this function call.
-        unsafe { (self.efi_text_string)(self, efi_string.as_mut_ptr()) }
+        let status = unsafe { (self.efi_text_string)(self, efi_string.as_mut_ptr()) };
+        if status.0 == 0 {
+            Ok(())
+        } else {
+            Err(fmt::Error)
+        }
     }
 }
