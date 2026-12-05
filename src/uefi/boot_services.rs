@@ -1,4 +1,6 @@
-use super::table::EfiTableHeader;
+use core::ffi::c_void;
+
+use super::{table::EfiTableHeader, types::EfiMemoryType};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -9,8 +11,8 @@ pub struct EfiBootServices {
     allocate_pages: usize,
     free_pages: usize,
     get_memory_map: usize,
-    allocate_pool: usize,
-    free_pool: usize,
+    pub allocate_pool: fn(pool_type: EfiMemoryType, size: usize, buffer: *mut *mut c_void) -> usize,
+    pub free_pool: fn(buffer: *mut c_void) -> usize,
     create_event: usize,
     set_timer: usize,
     wait_for_event: usize,
