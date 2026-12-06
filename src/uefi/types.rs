@@ -3,6 +3,10 @@ use core::ffi::c_void;
 pub type EfiHandle = *mut c_void;
 
 #[repr(transparent)]
+#[derive(Debug, Clone, Copy)]
+pub struct EfiEvent(*mut core::ffi::c_void);
+
+#[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EfiStatus(pub usize);
 

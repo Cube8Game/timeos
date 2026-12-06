@@ -4,19 +4,52 @@
 use core::panic::PanicInfo;
 
 mod input;
+mod output;
 mod uefi;
 
 extern crate alloc;
 
-use core::fmt::Write as _;
+use alloc::format;
 use uefi::table::EfiSystemTable;
 
-use crate::input::keyboard::KeyboardKey;
+use input::keyboard::KeyboardKey;
+
+use crate::input::handler::KeyboardInputHandler as _;
+use crate::output::handler::ConsoleOutputHandler as _;
 
 #[global_allocator]
 static mut ALLOCATOR: uefi::alloc::EfiAllocator = uefi::alloc::EfiAllocator {
     boot_services: None,
 };
+
+static mut INPUT_HANDLER: Option<uefi::abstractions::EfiKeyInputHandler> = None;
+static mut OUTPUT_HANDLER: Option<uefi::abstractions::EfiConsoleOutputHandler> = None;
+
+fn read_key() -> KeyboardKey {
+    unsafe {
+        if let Some(ref mut input_handler) = INPUT_HANDLER {
+            input_handler.wait_for_key()
+        } else {
+            panic!("Input handler is not initialized");
+        }
+    }
+}
+
+fn print(message: &str) {
+    unsafe {
+        if let Some(ref mut output_handler) = OUTPUT_HANDLER {
+            output_handler.write(message);
+        }
+    }
+}
+
+fn println(message: &str) {
+    unsafe {
+        if let Some(ref mut output_handler) = OUTPUT_HANDLER {
+            output_handler.write_line(message);
+        }
+    }
+}
 
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
@@ -38,22 +71,27 @@ pub extern "efiapi" fn efi_main(
     let console_output_protocol = unsafe { system_table.console_out.as_mut().unwrap() };
     let console_input_protocol = unsafe { system_table.console_in.as_mut().unwrap() };
 
-    write!(console_output_protocol, "Welcome to TimeOS").unwrap();
-    write!(console_output_protocol, "\n\r").unwrap();
+    unsafe {
+        INPUT_HANDLER = Some(uefi::abstractions::EfiKeyInputHandler {
+            key_input_protocol: console_input_protocol.clone(),
+            boot_services: system_table.boot_services.as_mut().unwrap().clone(),
+        });
+        OUTPUT_HANDLER = Some(uefi::abstractions::EfiConsoleOutputHandler {
+            console_output_protocol: console_output_protocol.clone(),
+        });
+    }
+
+    println("Welcome to TimeOS");
 
     console_output_protocol.enable_cursor();
 
     loop {
-        let key = if let Some(k) = console_input_protocol.read_key() {
-            k
-        } else {
-            continue;
-        };
+        let key = read_key();
 
         if let Some(c) = key.to_alphanumeric_char() {
             match c {
                 _ => {
-                    write!(console_output_protocol, "{}", c).unwrap();
+                    print(&format!("{}", c));
                 }
             }
         } else {
@@ -71,19 +109,19 @@ pub extern "efiapi" fn efi_main(
                     console_output_protocol.move_cursor(1, 0);
                 }
                 KeyboardKey::Enter => {
-                    write!(console_output_protocol, "\n\r").unwrap();
+                    println("");
                 }
                 KeyboardKey::Space => {
-                    write!(console_output_protocol, " ").unwrap();
+                    print(" ");
                 }
                 KeyboardKey::Tab => {
-                    write!(console_output_protocol, "    ").unwrap(); // Write four spaces for a tab
+                    println("    "); // Print four spaces for a tab
                 }
                 KeyboardKey::Backspace => {
                     let (x, _y) = console_output_protocol.get_cursor_position();
                     if x > 0 {
                         console_output_protocol.move_cursor(-1, 0);
-                        write!(console_output_protocol, " ").unwrap(); // Overwrite the character with a space
+                        print(" "); // Overwrite the character with a space
                         console_output_protocol.move_cursor(-1, 0); // Move back again
                     }
                 }

@@ -1,8 +1,7 @@
 use core::num::NonZeroU16;
 
 use crate::{
-    input::keyboard::KeyboardKey,
-    uefi::{text::EfiChar16, types::EfiStatus},
+    input::keyboard::KeyboardKey, uefi::{boot_services::EfiBootServices, text::EfiChar16, types::{EfiEvent, EfiStatus}},
 };
 
 #[repr(C)]
@@ -39,10 +38,11 @@ impl EfiInputKey {
 }
 
 #[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct EfiSimpleTextInputProtocol {
     reset: usize, // TODO: Add actual function pointer type
     read_key_stroke: unsafe extern "C" fn(*mut Self, *mut EfiInputKey) -> EfiStatus,
-    wait_for_key: usize, // TODO: Add actual event type
+    wait_for_key: *mut EfiEvent,
 }
 
 impl EfiSimpleTextInputProtocol {
@@ -66,5 +66,9 @@ impl EfiSimpleTextInputProtocol {
         } else {
             None
         }
+    }
+
+    pub fn wait_for_key(&mut self, boot_services: &EfiBootServices) -> EfiStatus {
+        unsafe { (boot_services.wait_for_event)(1, &mut self.wait_for_key, core::ptr::null_mut()) }
     }
 }

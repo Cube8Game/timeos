@@ -25,7 +25,13 @@ impl EfiChar16 {
         let mut result = Vec::new();
         for c in s.chars() {
             if let Some(efi_char) = Self::from_char(c) {
-                result.push(efi_char);
+                match c {
+                    '\n' => {
+                        result.push(Self::from_char('\n').unwrap());
+                        result.push(Self::from_char('\r').unwrap());
+                    }
+                    _ => result.push(efi_char),
+                }
             } else {
                 return None;
             }
