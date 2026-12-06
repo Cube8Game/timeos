@@ -3,12 +3,15 @@
 
 use core::panic::PanicInfo;
 
+mod input;
 mod uefi;
 
 extern crate alloc;
 
 use core::fmt::Write as _;
 use uefi::table::EfiSystemTable;
+
+use crate::input::keyboard::KeyboardKey;
 
 #[global_allocator]
 static mut ALLOCATOR: uefi::alloc::EfiAllocator = uefi::alloc::EfiAllocator {
@@ -35,10 +38,43 @@ pub extern "efiapi" fn efi_main(
     let console_output_protocol = unsafe { system_table.console_out.as_mut().unwrap() };
     let console_input_protocol = unsafe { system_table.console_in.as_mut().unwrap() };
 
-    writeln!(console_output_protocol, "Welcome to TimeOS").unwrap();
+    write!(console_output_protocol, "Welcome to TimeOS").unwrap();
+    write!(console_output_protocol, "\n\r").unwrap();
+
+    console_output_protocol.enable_cursor();
+
     loop {
-        if let Some(c) = console_input_protocol.read_key() {
-            write!(console_output_protocol, "{}", c).unwrap();
+        let key = if let Some(k) = console_input_protocol.read_key() {
+            k
+        } else {
+            continue;
+        };
+
+        if let Some(c) = key.to_char() {
+            match c {
+                '\r' => {
+                    write!(console_output_protocol, "\n\r").unwrap();
+                }
+                _ => {
+                    write!(console_output_protocol, "{}", c).unwrap();
+                }
+            }
+        } else {
+            match key {
+                KeyboardKey::Up => {
+                    console_output_protocol.move_cursor(0, -1);
+                }
+                KeyboardKey::Down => {
+                    console_output_protocol.move_cursor(0, 1);
+                }
+                KeyboardKey::Left => {
+                    console_output_protocol.move_cursor(-1, 0);
+                }
+                KeyboardKey::Right => {
+                    console_output_protocol.move_cursor(1, 0);
+                }
+                _ => {}
+            }
         }
     }
 }
