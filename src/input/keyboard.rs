@@ -52,7 +52,7 @@ pub enum KeyboardKey {
 }
 
 impl KeyboardKey {
-    pub fn to_char(&self) -> Option<char> {
+    pub fn to_alphanumeric_char(&self) -> Option<char> {
         match self {
             // Letters
             Self::A => Some('a'),
@@ -93,15 +93,6 @@ impl KeyboardKey {
             Self::Num7 => Some('7'),
             Self::Num8 => Some('8'),
             Self::Num9 => Some('9'),
-
-            // Whitespace
-            Self::Space => Some(' '),
-            Self::Tab => Some('\t'),
-            Self::Enter => Some('\n'),
-
-            // Special keys
-            Self::Escape => Some('\x1B'),
-            Self::Backspace => Some('\x08'),
 
             _ => None,
         }

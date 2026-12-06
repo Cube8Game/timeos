@@ -50,11 +50,8 @@ pub extern "efiapi" fn efi_main(
             continue;
         };
 
-        if let Some(c) = key.to_char() {
+        if let Some(c) = key.to_alphanumeric_char() {
             match c {
-                '\r' => {
-                    write!(console_output_protocol, "\n\r").unwrap();
-                }
                 _ => {
                     write!(console_output_protocol, "{}", c).unwrap();
                 }
@@ -72,6 +69,23 @@ pub extern "efiapi" fn efi_main(
                 }
                 KeyboardKey::Right => {
                     console_output_protocol.move_cursor(1, 0);
+                }
+                KeyboardKey::Enter => {
+                    write!(console_output_protocol, "\n\r").unwrap();
+                }
+                KeyboardKey::Space => {
+                    write!(console_output_protocol, " ").unwrap();
+                }
+                KeyboardKey::Tab => {
+                    write!(console_output_protocol, "    ").unwrap(); // Write four spaces for a tab
+                }
+                KeyboardKey::Backspace => {
+                    let (x, _y) = console_output_protocol.get_cursor_position();
+                    if x > 0 {
+                        console_output_protocol.move_cursor(-1, 0);
+                        write!(console_output_protocol, " ").unwrap(); // Overwrite the character with a space
+                        console_output_protocol.move_cursor(-1, 0); // Move back again
+                    }
                 }
                 _ => {}
             }
