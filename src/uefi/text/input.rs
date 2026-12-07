@@ -1,7 +1,12 @@
 use core::num::NonZeroU16;
 
 use crate::{
-    input::keyboard::KeyboardKey, uefi::{boot_services::EfiBootServices, text::EfiChar16, types::{EfiEvent, EfiStatus}},
+    input::keyboard::KeyboardKey,
+    uefi::{
+        boot_services::EfiBootServices,
+        text::EfiChar16,
+        types::{EfiEvent, EfiStatus},
+    },
 };
 
 #[repr(C)]

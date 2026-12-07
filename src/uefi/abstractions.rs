@@ -1,10 +1,15 @@
 use crate::{
-    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey}, output::handler::ConsoleOutputHandler, uefi::{boot_services::EfiBootServices, text::{input::EfiSimpleTextInputProtocol, output::EfiSimpleTextOutputProtocol}},
+    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey},
+    output::handler::ConsoleOutputHandler,
+    uefi::{
+        boot_services::EfiBootServices,
+        text::{input::EfiSimpleTextInputProtocol, output::EfiSimpleTextOutputProtocol},
+    },
 };
 
 use core::fmt::Write as _;
 
-pub struct EfiKeyInputHandler<'a>{
+pub struct EfiKeyInputHandler<'a> {
     pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
     pub boot_services: &'a mut EfiBootServices,
 }
@@ -45,11 +50,11 @@ impl<'a> ConsoleOutputHandler for EfiConsoleOutputHandler<'a> {
         let console_output_protocol = &mut self.console_output_protocol;
         writeln!(console_output_protocol, "{}", message).unwrap();
     }
-    
+
     fn show_cursor(&mut self) {
         self.console_output_protocol.enable_cursor();
     }
-    
+
     fn hide_cursor(&mut self) {
         self.console_output_protocol.disable_cursor();
     }

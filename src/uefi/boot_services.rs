@@ -13,12 +13,19 @@ pub struct EfiBootServices {
     allocate_pages: usize,
     free_pages: usize,
     get_memory_map: usize,
-    pub allocate_pool:
-        unsafe extern "efiapi" fn(pool_type: EfiMemoryType, size: usize, buffer: *mut *mut c_void) -> EfiStatus,
+    pub allocate_pool: unsafe extern "efiapi" fn(
+        pool_type: EfiMemoryType,
+        size: usize,
+        buffer: *mut *mut c_void,
+    ) -> EfiStatus,
     pub free_pool: unsafe extern "efiapi" fn(buffer: *mut c_void) -> EfiStatus,
     create_event: usize,
     set_timer: usize,
-    pub(crate) wait_for_event: unsafe extern "efiapi" fn(number_of_events: usize, event: *mut *mut EfiEvent, index: *mut usize) -> EfiStatus,
+    pub(crate) wait_for_event: unsafe extern "efiapi" fn(
+        number_of_events: usize,
+        event: *mut *mut EfiEvent,
+        index: *mut usize,
+    ) -> EfiStatus,
     signal_event: usize,
     close_event: usize,
     check_event: usize,

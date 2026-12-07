@@ -15,11 +15,13 @@ unsafe impl GlobalAlloc for EfiAllocator {
             None => return core::ptr::null_mut(),
         };
         let mut buffer = core::ptr::null_mut();
-        let status = unsafe { (boot_services.allocate_pool)(
-            super::types::EfiMemoryType::EfiLoaderData,
-            layout.size(),
-            &mut buffer,
-        ) };
+        let status = unsafe {
+            (boot_services.allocate_pool)(
+                super::types::EfiMemoryType::EfiLoaderData,
+                layout.size(),
+                &mut buffer,
+            )
+        };
         if status == EfiStatus(0) {
             buffer as *mut u8
         } else {
