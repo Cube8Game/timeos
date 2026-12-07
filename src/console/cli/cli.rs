@@ -1,28 +1,6 @@
-use alloc::{
-    boxed::Box,
-    format,
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{format, string::{String, ToString as _}, vec::Vec};
 
-use crate::{
-    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey},
-    output::handler::ConsoleOutputHandler,
-};
-
-pub struct Console {
-    pub input_handler: Box<dyn KeyboardInputHandler>,
-    pub output_handler: Box<dyn ConsoleOutputHandler>,
-}
-
-impl Console {
-    fn show_cursor(&mut self) {
-        self.output_handler.show_cursor();
-    }
-    fn hide_cursor(&mut self) {
-        self.output_handler.hide_cursor();
-    }
-}
+use crate::{console::Console, input::{handler::KeyboardInputHandler, keyboard::KeyboardKey}, output::handler::ConsoleOutputHandler};
 
 pub trait Cli {
     fn get_console(&mut self) -> &mut Console;

@@ -13,7 +13,7 @@ extern crate alloc;
 use alloc::boxed::Box;
 use uefi::table::EfiSystemTable;
 
-use crate::console::Cli;
+use crate::console::cli::{Cli, SimpleCli};
 
 #[global_allocator]
 static mut ALLOCATOR: uefi::alloc::EfiAllocator = uefi::alloc::EfiAllocator {
@@ -52,7 +52,7 @@ pub extern "efiapi" fn efi_main(
         output_handler: Box::new(output_handler),
     };
 
-    let mut cli = Box::new(console::SimpleCli { console });
+    let mut cli = Box::new(SimpleCli { console });
 
     cli.print_line("Welcome to TimeOS");
 
