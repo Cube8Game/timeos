@@ -1,17 +1,15 @@
 use crate::{
-    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey},
-    output::handler::ConsoleOutputHandler,
-    uefi::text::input::EfiSimpleTextInputProtocol,
+    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey}, output::handler::ConsoleOutputHandler, uefi::{boot_services::EfiBootServices, text::{input::EfiSimpleTextInputProtocol, output::EfiSimpleTextOutputProtocol}},
 };
 
 use core::fmt::Write as _;
 
-pub struct EfiKeyInputHandler {
-    pub key_input_protocol: EfiSimpleTextInputProtocol,
-    pub boot_services: crate::uefi::boot_services::EfiBootServices,
+pub struct EfiKeyInputHandler<'a>{
+    pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
+    pub boot_services: &'a mut EfiBootServices,
 }
 
-impl KeyboardInputHandler for EfiKeyInputHandler {
+impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
     fn next_key(&mut self) -> Option<KeyboardKey> {
         let key_input_protocol = &mut self.key_input_protocol;
         if let Some(key) = key_input_protocol.read_key() {
@@ -33,11 +31,11 @@ impl KeyboardInputHandler for EfiKeyInputHandler {
     }
 }
 
-pub struct EfiConsoleOutputHandler {
-    pub console_output_protocol: crate::uefi::text::output::EfiSimpleTextOutputProtocol,
+pub struct EfiConsoleOutputHandler<'a> {
+    pub console_output_protocol: &'a mut EfiSimpleTextOutputProtocol,
 }
 
-impl ConsoleOutputHandler for EfiConsoleOutputHandler {
+impl<'a> ConsoleOutputHandler for EfiConsoleOutputHandler<'a> {
     fn write(&mut self, message: &str) {
         let console_output_protocol = &mut self.console_output_protocol;
         write!(console_output_protocol, "{}", message).unwrap();
@@ -46,5 +44,13 @@ impl ConsoleOutputHandler for EfiConsoleOutputHandler {
     fn write_line(&mut self, message: &str) {
         let console_output_protocol = &mut self.console_output_protocol;
         writeln!(console_output_protocol, "{}", message).unwrap();
+    }
+    
+    fn show_cursor(&mut self) {
+        self.console_output_protocol.enable_cursor();
+    }
+    
+    fn hide_cursor(&mut self) {
+        self.console_output_protocol.disable_cursor();
     }
 }

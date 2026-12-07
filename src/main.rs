@@ -41,11 +41,11 @@ pub extern "efiapi" fn efi_main(
     let console_input_protocol = unsafe { system_table.console_in.as_mut().unwrap() };
 
     let input_handler = uefi::abstractions::EfiKeyInputHandler {
-        key_input_protocol: console_input_protocol.clone(),
-        boot_services: unsafe { system_table.boot_services.as_mut().unwrap().clone() },
+        key_input_protocol: console_input_protocol,
+        boot_services: unsafe { system_table.boot_services.as_mut().unwrap() },
     };
     let output_handler = uefi::abstractions::EfiConsoleOutputHandler {
-        console_output_protocol: console_output_protocol.clone(),
+        console_output_protocol: console_output_protocol,
     };
     let console = console::Console {
         input_handler: Box::new(input_handler),
@@ -56,7 +56,7 @@ pub extern "efiapi" fn efi_main(
 
     cli.print_line("Welcome to TimeOS");
 
-    console_output_protocol.enable_cursor();
+    cli.show_cursor();
 
     cli.start();
 }

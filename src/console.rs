@@ -15,6 +15,15 @@ pub struct Console {
     pub output_handler: Box<dyn ConsoleOutputHandler>,
 }
 
+impl Console {
+    fn show_cursor(&mut self) {
+        self.output_handler.show_cursor();
+    }
+    fn hide_cursor(&mut self) {
+        self.output_handler.hide_cursor();
+    }
+}
+
 pub trait Cli {
     fn get_console(&mut self) -> &mut Console;
     fn get_input_handler(&mut self) -> &mut dyn KeyboardInputHandler {
@@ -32,6 +41,12 @@ pub trait Cli {
     }
     fn show_prompt(&mut self) {
         self.print("> ");
+    }
+    fn show_cursor(&mut self) {
+        self.get_console().show_cursor();
+    }
+    fn hide_cursor(&mut self) {
+        self.get_console().hide_cursor();
     }
     fn start(&mut self) -> ! {
         self.show_prompt();
