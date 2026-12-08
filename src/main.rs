@@ -52,7 +52,7 @@ pub extern "efiapi" fn efi_main(
         output_handler: Box::new(output_handler),
     };
 
-    let mut cli = Box::new(SimpleCli { console });
+    let mut cli = Box::new(SimpleCli::new(console));
 
     cli.print_line("Welcome to TimeOS");
 

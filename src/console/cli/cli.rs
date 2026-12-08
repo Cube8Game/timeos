@@ -1,4 +1,6 @@
-use alloc::{format, string::{String, ToString as _}, vec::Vec};
+use core::cell::RefCell;
+
+use alloc::{collections::BTreeMap, rc::Rc, string::{String, ToString as _}, vec::Vec};
 
 use crate::{console::Console, input::{handler::KeyboardInputHandler, keyboard::KeyboardKey}, output::handler::ConsoleOutputHandler};
 
@@ -59,8 +61,69 @@ pub trait Cli {
     }
 }
 
+#[derive(Clone)]
+pub struct SimpleCommand {
+    function: Rc<RefCell<dyn FnMut(&mut SimpleCli, Vec<String>)>>,
+    usage: String,
+    description: String,
+}
+
+impl SimpleCommand {
+    pub fn new<F: 'static + FnMut(&mut SimpleCli, Vec<String>)>(function: F, usage: String, description: String) -> Self {
+        Self { function: Rc::new(RefCell::new(function)), usage, description }
+    }
+}
+
 pub struct SimpleCli {
     pub console: Console,
+    commands: BTreeMap<String, SimpleCommand>
+}
+
+impl SimpleCli {
+    pub fn new(console: Console) -> Self {
+        let mut commands = BTreeMap::new();
+        commands.insert("echo".to_string(), SimpleCommand::new(
+            |cli: &mut SimpleCli, args: Vec<String>| {
+                cli.print_line(&args.join(" "));
+            }, 
+            "<message>".to_string(), 
+            "Print a message to the screen".to_string()
+        ));
+        commands.insert("help".to_string(), SimpleCommand::new(
+            |cli: &mut SimpleCli, args: Vec<String>| {
+                cli.help(args);
+            },
+            "[command]".to_string(),
+            "Prints a help message".to_string()
+        ));
+        Self { console, commands }
+    }
+
+    pub fn help_command(&mut self, name: &str, command: &SimpleCommand) {
+        self.print(name);
+        self.print(" ");
+        self.print(&command.usage);
+        self.print(" - ");
+        self.print_line(&command.description);
+    }
+
+    pub fn help_all(&mut self) {
+        self.print_line("Available commands:");
+        for (name, command) in self.commands.clone() {
+            self.print("    ");
+            self.help_command(&name, &command);
+        }
+    }
+
+    pub fn help(&mut self, args: Vec<String>) {
+        if let Some(name) = args.get(0) {
+            if let Some(command) = self.commands.get(name).cloned() {
+                self.help_command(name, &command);
+            }
+        } else {
+            self.help_all();
+        }
+    }
 }
 
 impl Cli for SimpleCli {
@@ -69,24 +132,11 @@ impl Cli for SimpleCli {
     }
 
     fn on_line_entered(&mut self, line: &str) {
-        let commands = line.trim().split_whitespace();
-        let first_command = commands.clone().next();
-        match first_command {
-            Some("echo") => {
-                let message = commands.skip(1).collect::<Vec<&str>>().join(" ");
-                self.print_line(&message);
-            }
-            Some("help") => {
-                self.print_line("Available commands:");
-                self.print_line("  echo <message> - Prints the message to the console");
-                self.print_line("  help - Displays this help message");
-            }
-            Some(command) => {
-                self.print_line(format!("Unknown command: {:?}", command).as_str());
-            }
-            None => {
-                // No command entered, do nothing
-            }
+        let args = line.trim().split_whitespace();
+        let command = if let Some(c) = args.clone().next() { c } else { return; };
+        let args = args.skip(1).map(|arg| { arg.to_string() }).collect();
+        if let Some(command) = self.commands.get(command) {
+            (command.function.clone().borrow_mut())(self, args)
         }
     }
 }
