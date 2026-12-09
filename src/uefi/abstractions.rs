@@ -30,8 +30,8 @@ impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
         if let Some(key) = key_input_protocol.read_key() {
             key
         } else {
-            // This should never happen, as wait_for_key should block until a key is available.
-            panic!("wait_for_key returned but no key was available");
+            // This should only happen if the key is not registered in the KeyboardKey enum
+            KeyboardKey::Space
         }
     }
 }
