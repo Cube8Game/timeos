@@ -89,6 +89,27 @@ impl SimpleCli {
             "<message>".to_string(), 
             "Print a message to the screen".to_string()
         ));
+        commands.insert("cursor".to_string(), SimpleCommand::new(
+            |cli: &mut SimpleCli, args: Vec<String>| {
+                if let Some(state) = args.iter().next() {
+                    match state.as_str() {
+                        "on" => {
+                            cli.show_cursor();
+                        }
+                        "off" => {
+                            cli.hide_cursor();
+                        }
+                        _ => {
+                            cli.print("Unknown cursor state: \"");
+                            cli.print(state);
+                            cli.print("\".");
+                        }
+                    }
+                }
+            }, 
+            "<on/off>".to_string(), 
+            "Show or hide the console's cursor".to_string()
+        ));
         commands.insert("help".to_string(), SimpleCommand::new(
             |cli: &mut SimpleCli, args: Vec<String>| {
                 cli.help(args);
