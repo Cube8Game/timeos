@@ -14,4 +14,7 @@ impl Console {
     pub fn hide_cursor(&mut self) {
         self.output_handler.hide_cursor();
     }
+    pub fn clear(&mut self) {
+        self.output_handler.clear();
+    }
 }

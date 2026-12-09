@@ -1,8 +1,17 @@
 use core::cell::RefCell;
 
-use alloc::{collections::BTreeMap, rc::Rc, string::{String, ToString as _}, vec::Vec};
+use alloc::{
+    collections::BTreeMap,
+    rc::Rc,
+    string::{String, ToString as _},
+    vec::Vec,
+};
 
-use crate::{console::Console, input::{handler::KeyboardInputHandler, keyboard::KeyboardKey}, output::handler::ConsoleOutputHandler};
+use crate::{
+    console::Console,
+    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey},
+    output::handler::ConsoleOutputHandler,
+};
 
 pub trait Cli {
     fn get_console(&mut self) -> &mut Console;
@@ -27,6 +36,9 @@ pub trait Cli {
     }
     fn hide_cursor(&mut self) {
         self.get_console().hide_cursor();
+    }
+    fn clear(&mut self) {
+        self.get_console().clear();
     }
     fn start(&mut self) -> ! {
         self.show_prompt();
@@ -69,54 +81,81 @@ pub struct SimpleCommand {
 }
 
 impl SimpleCommand {
-    pub fn new<F: 'static + FnMut(&mut SimpleCli, Vec<String>)>(function: F, usage: String, description: String) -> Self {
-        Self { function: Rc::new(RefCell::new(function)), usage, description }
+    pub fn new<F: 'static + FnMut(&mut SimpleCli, Vec<String>)>(
+        function: F,
+        usage: String,
+        description: String,
+    ) -> Self {
+        Self {
+            function: Rc::new(RefCell::new(function)),
+            usage,
+            description,
+        }
     }
 }
 
 pub struct SimpleCli {
     pub console: Console,
-    commands: BTreeMap<String, SimpleCommand>
+    commands: BTreeMap<String, SimpleCommand>,
 }
 
 impl SimpleCli {
     pub fn new(console: Console) -> Self {
         let mut commands = BTreeMap::new();
-        commands.insert("echo".to_string(), SimpleCommand::new(
-            |cli: &mut SimpleCli, args: Vec<String>| {
-                cli.print_line(&args.join(" "));
-            }, 
-            "<message>".to_string(), 
-            "Print a message to the screen".to_string()
-        ));
-        commands.insert("cursor".to_string(), SimpleCommand::new(
-            |cli: &mut SimpleCli, args: Vec<String>| {
-                if let Some(state) = args.iter().next() {
-                    match state.as_str() {
-                        "on" => {
-                            cli.show_cursor();
-                        }
-                        "off" => {
-                            cli.hide_cursor();
-                        }
-                        _ => {
-                            cli.print("Unknown cursor state: \"");
-                            cli.print(state);
-                            cli.print("\".");
+        commands.insert(
+            "echo".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, args: Vec<String>| {
+                    cli.print_line(&args.join(" "));
+                },
+                "<message>".to_string(),
+                "Print a message to the screen".to_string(),
+            ),
+        );
+        commands.insert(
+            "cursor".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, args: Vec<String>| {
+                    if let Some(state) = args.iter().next() {
+                        match state.as_str() {
+                            "on" => {
+                                cli.show_cursor();
+                            }
+                            "off" => {
+                                cli.hide_cursor();
+                            }
+                            _ => {
+                                cli.print("Unknown cursor state: \"");
+                                cli.print(state);
+                                cli.print("\".");
+                            }
                         }
                     }
-                }
-            }, 
-            "<on/off>".to_string(), 
-            "Show or hide the console's cursor".to_string()
-        ));
-        commands.insert("help".to_string(), SimpleCommand::new(
-            |cli: &mut SimpleCli, args: Vec<String>| {
-                cli.help(args);
-            },
-            "[command]".to_string(),
-            "Prints a help message".to_string()
-        ));
+                },
+                "<on/off>".to_string(),
+                "Show or hide the console's cursor".to_string(),
+            ),
+        );
+        commands.insert(
+            "clear".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, _args: Vec<String>| {
+                    cli.clear();
+                },
+                "".to_string(),
+                "Clears the screen".to_string(),
+            ),
+        );
+        commands.insert(
+            "help".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, args: Vec<String>| {
+                    cli.help(args);
+                },
+                "[command]".to_string(),
+                "Prints a help message".to_string(),
+            ),
+        );
         Self { console, commands }
     }
 
@@ -154,8 +193,12 @@ impl Cli for SimpleCli {
 
     fn on_line_entered(&mut self, line: &str) {
         let args = line.trim().split_whitespace();
-        let command = if let Some(c) = args.clone().next() { c } else { return; };
-        let args = args.skip(1).map(|arg| { arg.to_string() }).collect();
+        let command = if let Some(c) = args.clone().next() {
+            c
+        } else {
+            return;
+        };
+        let args = args.skip(1).map(|arg| arg.to_string()).collect();
         if let Some(command) = self.commands.get(command) {
             (command.function.clone().borrow_mut())(self, args)
         }

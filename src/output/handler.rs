@@ -6,4 +6,5 @@ pub trait ConsoleOutputHandler {
     }
     fn show_cursor(&mut self);
     fn hide_cursor(&mut self);
+    fn clear(&mut self);
 }

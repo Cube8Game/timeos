@@ -33,7 +33,7 @@ pub struct EfiSimpleTextOutputProtocol {
     ) -> EfiStatus,
     efi_text_set_mode: usize,
     efi_text_set_attribute: usize,
-    efi_text_clear_screen: usize,
+    efi_text_clear_screen: unsafe extern "efiapi" fn(this: *mut Self) -> EfiStatus,
     efi_text_set_cursor_position:
         unsafe extern "efiapi" fn(this: *mut Self, column: usize, row: usize) -> EfiStatus,
     efi_text_enable_cursor: unsafe extern "efiapi" fn(this: *mut Self, visible: bool) -> EfiStatus,
@@ -66,6 +66,10 @@ impl EfiSimpleTextOutputProtocol {
         let new_x = (x as isize + dx).max(0) as usize;
         let new_y = (y as isize + dy).max(0) as usize;
         self.set_cursor_position(new_x, new_y)
+    }
+
+    pub fn clear_screen(&mut self) -> EfiStatus {
+        unsafe { (self.efi_text_clear_screen)(self) }
     }
 }
 

@@ -58,4 +58,8 @@ impl<'a> ConsoleOutputHandler for EfiConsoleOutputHandler<'a> {
     fn hide_cursor(&mut self) {
         self.console_output_protocol.disable_cursor();
     }
+
+    fn clear(&mut self) {
+        self.console_output_protocol.clear_screen();
+    }
 }
