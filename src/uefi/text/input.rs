@@ -23,7 +23,7 @@ impl EfiInputKey {
             // TODO: Handle non-ASCII characters properly (i.e., UTF-16 encoding)
             None
         } else {
-            Some(char::from_u32(char_num).unwrap())
+            Some(char::from_u32(char_num)?)
         }
     }
 

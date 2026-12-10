@@ -43,12 +43,14 @@ pub struct EfiConsoleOutputHandler<'a> {
 impl<'a> ConsoleOutputHandler for EfiConsoleOutputHandler<'a> {
     fn write(&mut self, message: &str) {
         let console_output_protocol = &mut self.console_output_protocol;
-        write!(console_output_protocol, "{}", message).unwrap();
+        // HACK: Fails silently
+        let _ = write!(console_output_protocol, "{}", message);
     }
 
     fn write_line(&mut self, message: &str) {
         let console_output_protocol = &mut self.console_output_protocol;
-        writeln!(console_output_protocol, "{}", message).unwrap();
+        // HACK: Fails silently
+        let _ = writeln!(console_output_protocol, "{}", message);
     }
 
     fn show_cursor(&mut self) {

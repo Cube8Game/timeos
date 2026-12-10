@@ -27,8 +27,8 @@ impl EfiChar16 {
             if let Some(efi_char) = Self::from_char(c) {
                 match c {
                     '\n' => {
-                        result.push(Self::from_char('\n').unwrap());
-                        result.push(Self::from_char('\r').unwrap());
+                        result.push(Self::from_char('\n')?);
+                        result.push(Self::from_char('\r')?);
                     }
                     _ => result.push(efi_char),
                 }
