@@ -9,7 +9,7 @@ use alloc::{
 
 use crate::{
     console::Console,
-    input::{handler::TextInputHandler, keyboard::KeyboardKey},
+    input::handler::TextInputHandler,
     output::handler::ConsoleOutputHandler,
 };
 

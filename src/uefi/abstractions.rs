@@ -1,7 +1,10 @@
 use crate::{
     input::{
-        handler::{KeyboardInputHandler, TextInputHandler},
-        keyboard::KeyboardKey,
+        handler::{
+            // KeyboardInputHandler, 
+            TextInputHandler
+        },
+        // keyboard::KeyboardKey,
     },
     output::handler::ConsoleOutputHandler,
     uefi::{
@@ -12,32 +15,32 @@ use crate::{
 
 use core::fmt::Write as _;
 
-pub struct EfiKeyInputHandler<'a> {
-    pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
-    pub boot_services: &'a mut EfiBootServices,
-}
+// pub struct EfiKeyInputHandler<'a> {
+//     pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
+//     pub boot_services: &'a mut EfiBootServices,
+// }
 
-impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
-    fn next_key(&mut self) -> Option<KeyboardKey> {
-        let key_input_protocol = &mut self.key_input_protocol;
-        if let Some(key) = key_input_protocol.read_key() {
-            Some(key)
-        } else {
-            None
-        }
-    }
+// impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
+//     fn next_key(&mut self) -> Option<KeyboardKey> {
+//         let key_input_protocol = &mut self.key_input_protocol;
+//         if let Some(key) = key_input_protocol.read_key() {
+//             Some(key)
+//         } else {
+//             None
+//         }
+//     }
 
-    fn wait_for_key(&mut self) -> KeyboardKey {
-        let key_input_protocol = &mut self.key_input_protocol;
-        key_input_protocol.wait_for_key(&self.boot_services);
-        if let Some(key) = key_input_protocol.read_key() {
-            key
-        } else {
-            // This should only happen if the key is not registered in the KeyboardKey enum
-            KeyboardKey::Space
-        }
-    }
-}
+//     fn wait_for_key(&mut self) -> KeyboardKey {
+//         let key_input_protocol = &mut self.key_input_protocol;
+//         key_input_protocol.wait_for_key(&self.boot_services);
+//         if let Some(key) = key_input_protocol.read_key() {
+//             key
+//         } else {
+//             // This should only happen if the key is not registered in the KeyboardKey enum
+//             KeyboardKey::Space
+//         }
+//     }
+// }
 
 pub struct EfiTextInputHandler<'a> {
     pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
