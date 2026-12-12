@@ -157,6 +157,12 @@ impl SimpleCli {
         Self { console, commands }
     }
 
+    pub fn unknown_command(&mut self, command: &str) {
+        self.print("Unknown command: \"");
+        self.print(command);
+        self.print_line("\"");
+    } 
+
     pub fn help_command(&mut self, name: &str, command: &SimpleCommand) {
         self.print(name);
         self.print(" ");
@@ -177,6 +183,8 @@ impl SimpleCli {
         if let Some(name) = args.get(0) {
             if let Some(command) = self.commands.get(name).cloned() {
                 self.help_command(name, &command);
+            } else {
+                self.unknown_command(name);
             }
         } else {
             self.help_all();
@@ -199,6 +207,8 @@ impl Cli for SimpleCli {
         let args = args.skip(1).map(|arg| arg.to_string()).collect();
         if let Some(command) = self.commands.get(command) {
             (command.function.clone().borrow_mut())(self, args)
+        } else {
+            self.unknown_command(command);
         }
     }
 }
