@@ -40,7 +40,7 @@ pub extern "efiapi" fn efi_main(
     let console_output_protocol = unsafe { system_table.console_out.as_mut().unwrap() };
     let console_input_protocol = unsafe { system_table.console_in.as_mut().unwrap() };
 
-    let input_handler = uefi::abstractions::EfiKeyInputHandler {
+    let input_handler = uefi::abstractions::EfiTextInputHandler {
         key_input_protocol: console_input_protocol,
         boot_services: unsafe { system_table.boot_services.as_mut().unwrap() },
     };

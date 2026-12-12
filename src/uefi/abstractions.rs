@@ -1,5 +1,8 @@
 use crate::{
-    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey},
+    input::{
+        handler::{KeyboardInputHandler, TextInputHandler},
+        keyboard::KeyboardKey,
+    },
     output::handler::ConsoleOutputHandler,
     uefi::{
         boot_services::EfiBootServices,
@@ -32,6 +35,30 @@ impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
         } else {
             // This should only happen if the key is not registered in the KeyboardKey enum
             KeyboardKey::Space
+        }
+    }
+}
+
+pub struct EfiTextInputHandler<'a> {
+    pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
+    pub boot_services: &'a mut EfiBootServices,
+}
+
+impl<'a> TextInputHandler for EfiTextInputHandler<'a> {
+    fn next_character(&mut self) -> Option<char> {
+        self.key_input_protocol.read_efi_key()?.to_char()
+    }
+
+    fn wait_for_character(&mut self) -> char {
+        loop {
+            self.key_input_protocol
+                .wait_for_key(&mut self.boot_services);
+            if let Some(k) = self.key_input_protocol.read_efi_key() {
+                // Should always return Some unless the wait_for_key event fails for some reason
+                if let Some(c) = k.to_char() {
+                    return c;
+                }
+            }
         }
     }
 }

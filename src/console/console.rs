@@ -1,9 +1,9 @@
 use alloc::boxed::Box;
 
-use crate::{input::handler::KeyboardInputHandler, output::handler::ConsoleOutputHandler};
+use crate::{input::handler::TextInputHandler, output::handler::ConsoleOutputHandler};
 
 pub struct Console {
-    pub input_handler: Box<dyn KeyboardInputHandler>,
+    pub input_handler: Box<dyn TextInputHandler>,
     pub output_handler: Box<dyn ConsoleOutputHandler>,
 }
 

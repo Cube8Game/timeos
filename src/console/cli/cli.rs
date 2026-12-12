@@ -9,13 +9,13 @@ use alloc::{
 
 use crate::{
     console::Console,
-    input::{handler::KeyboardInputHandler, keyboard::KeyboardKey},
+    input::{handler::TextInputHandler, keyboard::KeyboardKey},
     output::handler::ConsoleOutputHandler,
 };
 
 pub trait Cli {
     fn get_console(&mut self) -> &mut Console;
-    fn get_input_handler(&mut self) -> &mut dyn KeyboardInputHandler {
+    fn get_input_handler(&mut self) -> &mut dyn TextInputHandler {
         self.get_console().input_handler.as_mut()
     }
     fn get_output_handler(&mut self) -> &mut dyn ConsoleOutputHandler {
@@ -44,29 +44,27 @@ pub trait Cli {
         self.show_prompt();
         let mut buffer = String::new();
         loop {
-            let key = self.get_input_handler().wait_for_key();
-            match key {
-                KeyboardKey::Enter => {
+            let c = self.get_input_handler().wait_for_character();
+            match c {
+                '\n' | '\r' => {
                     self.get_output_handler().write_line("");
                     self.on_line_entered(&buffer);
                     buffer.clear();
                     self.show_prompt();
                 }
-                KeyboardKey::Backspace => {
+                '\x08' => {
                     if !buffer.is_empty() {
                         buffer.pop();
                         self.get_output_handler().write("\x08 \x08");
                     }
                 }
-                KeyboardKey::Space => {
+                ' ' => {
                     buffer.push(' ');
                     self.get_output_handler().write(" ");
                 }
                 _ => {
-                    if let Some(c) = key.to_alphanumeric_char() {
-                        buffer.push(c);
-                        self.get_output_handler().write(&c.to_string());
-                    };
+                    buffer.push(c);
+                    self.get_output_handler().write(&c.to_string());
                 }
             }
         }
