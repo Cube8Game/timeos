@@ -14,4 +14,4 @@ I use VSCode, and as such, I use GitHub Copilot's IntelliSense (text completion)
 This project is currently not accepting contributions. When it does, it will only be from a small, carefully selected group of people.
 ## Screenshots
 (apologies for the low quality image, I don't have a capture card)
-<img width="2040" height="1536" alt="image" src="https://github.com/user-attachments/assets/884ff5f0-7ce5-4f6e-829b-1e962c072208" />
+<img width="1600" height="1093" alt="image" src="https://github.com/user-attachments/assets/cfc4bb2c-f697-4b57-ab37-2c34a6013374" />
