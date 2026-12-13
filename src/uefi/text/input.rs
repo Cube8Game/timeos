@@ -66,11 +66,7 @@ impl EfiSimpleTextInputProtocol {
     }
 
     pub fn read_key(&mut self) -> Option<KeyboardKey> {
-        if let Some(efi_key) = self.read_efi_key() {
-            efi_key.to_input_key()
-        } else {
-            None
-        }
+        self.read_efi_key()?.to_input_key()
     }
 
     pub fn wait_for_key(&mut self, boot_services: &EfiBootServices) -> EfiStatus {
