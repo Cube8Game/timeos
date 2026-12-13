@@ -7,7 +7,7 @@ pub enum EfiResetType {
     Cold = 0,
     Warm = 1,
     Shutdown = 2,
-    PlatformSpecific = 3,
+    // PlatformSpecific = 3,
 }
 
 #[repr(C)]
