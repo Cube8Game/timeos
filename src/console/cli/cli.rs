@@ -8,9 +8,7 @@ use alloc::{
 };
 
 use crate::{
-    console::Console,
-    input::handler::TextInputHandler,
-    output::handler::ConsoleOutputHandler,
+    console::Console, input::handler::TextInputHandler, output::handler::ConsoleOutputHandler,
 };
 
 pub trait Cli {
@@ -161,7 +159,7 @@ impl SimpleCli {
         self.print("Unknown command: \"");
         self.print(command);
         self.print_line("\"");
-    } 
+    }
 
     pub fn help_command(&mut self, name: &str, command: &SimpleCommand) {
         self.print(name);
