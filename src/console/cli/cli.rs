@@ -189,8 +189,10 @@ impl<'a> SimpleCli<'a> {
 
     pub fn help_command(&mut self, name: &str, command: &SimpleCommand) {
         self.print(name);
-        self.print(" ");
-        self.print(&command.usage);
+        if command.usage != "" {
+            self.print(" ");
+            self.print(&command.usage);
+        }
         self.print(" - ");
         self.print_line(&command.description);
     }
