@@ -181,6 +181,32 @@ impl<'a> SimpleCli<'a> {
         }
     }
 
+    pub fn parse_args(args: &str) -> Vec<String> {
+        let mut result = Vec::new();
+        let mut current_arg = String::new();
+        let mut in_quotes = false;
+        for c in args.trim().chars() {
+            match c {
+                '"' => {
+                    in_quotes = !in_quotes;
+                }
+                ' ' if !in_quotes => {
+                    if !current_arg.is_empty() {
+                        result.push(current_arg.clone());
+                        current_arg.clear();
+                    }
+                }
+                _ => {
+                    current_arg.push(c);
+                }
+            }
+        }
+        if !current_arg.is_empty() {
+            result.push(current_arg);
+        }
+        result
+    }
+
     pub fn unknown_command(&mut self, command: &str) {
         self.print("Unknown command: \"");
         self.print(command);
@@ -224,17 +250,17 @@ impl<'a> Cli for SimpleCli<'a> {
     }
 
     fn on_line_entered(&mut self, line: &str) {
-        let args = line.trim().split_whitespace();
-        let command = if let Some(c) = args.clone().next() {
-            c
+        let mut args = Self::parse_args(line).into_iter();
+        let command = if let Some(c) = args.next() {
+            c.clone()
         } else {
             return;
         };
-        let args = args.skip(1).map(|arg| arg.to_string()).collect();
-        if let Some(command) = self.commands.get(command) {
+        let args = args.map(|arg| arg.to_string()).collect();
+        if let Some(command) = self.commands.get(&command) {
             (command.function.clone().borrow_mut())(self, args)
         } else {
-            self.unknown_command(command);
+            self.unknown_command(&command);
         }
     }
 }
