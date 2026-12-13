@@ -9,6 +9,7 @@ use alloc::{
 
 use crate::{
     console::Console, input::handler::TextInputHandler, output::handler::ConsoleOutputHandler,
+    shutdown::ShutdownManager,
 };
 
 pub trait Cli {
@@ -90,13 +91,14 @@ impl SimpleCommand {
     }
 }
 
-pub struct SimpleCli {
+pub struct SimpleCli<'a> {
     pub console: Console,
     commands: BTreeMap<String, SimpleCommand>,
+    shutdown_manager: &'a mut dyn ShutdownManager,
 }
 
-impl SimpleCli {
-    pub fn new(console: Console) -> Self {
+impl<'a> SimpleCli<'a> {
+    pub fn new(console: Console, shutdown_manager: &'a mut dyn ShutdownManager) -> Self {
         let mut commands = BTreeMap::new();
         commands.insert(
             "echo".to_string(),
@@ -143,6 +145,26 @@ impl SimpleCli {
             ),
         );
         commands.insert(
+            "shutdown".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, _args: Vec<String>| {
+                    cli.shutdown_manager.shutdown();
+                },
+                "".to_string(),
+                "Shuts down the system".to_string(),
+            ),
+        );
+        commands.insert(
+            "reboot".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, _args: Vec<String>| {
+                    cli.shutdown_manager.reboot(false);
+                },
+                "".to_string(),
+                "Reboots the system".to_string(),
+            ),
+        );
+        commands.insert(
             "help".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, args: Vec<String>| {
@@ -152,7 +174,11 @@ impl SimpleCli {
                 "Prints a help message".to_string(),
             ),
         );
-        Self { console, commands }
+        Self {
+            console,
+            commands,
+            shutdown_manager,
+        }
     }
 
     pub fn unknown_command(&mut self, command: &str) {
@@ -190,7 +216,7 @@ impl SimpleCli {
     }
 }
 
-impl Cli for SimpleCli {
+impl<'a> Cli for SimpleCli<'a> {
     fn get_console(&mut self) -> &mut Console {
         &mut self.console
     }

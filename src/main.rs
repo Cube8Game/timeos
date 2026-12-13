@@ -6,6 +6,8 @@ use core::panic::PanicInfo;
 mod console;
 mod input;
 mod output;
+mod shutdown;
+
 mod uefi;
 
 extern crate alloc;
@@ -13,7 +15,10 @@ extern crate alloc;
 use alloc::boxed::Box;
 use uefi::table::EfiSystemTable;
 
-use crate::console::cli::{Cli, SimpleCli};
+use crate::{
+    console::cli::{Cli, SimpleCli},
+    shutdown::ShutdownManager,
+};
 
 #[global_allocator]
 static mut ALLOCATOR: uefi::alloc::EfiAllocator = uefi::alloc::EfiAllocator {
@@ -52,7 +57,9 @@ pub extern "efiapi" fn efi_main(
         output_handler: Box::new(output_handler),
     };
 
-    let mut cli = Box::new(SimpleCli::new(console));
+    let shutdown_manager =
+        unsafe { system_table.runtime_services.as_mut().unwrap() } as &mut dyn ShutdownManager;
+    let mut cli = Box::new(SimpleCli::new(console, shutdown_manager));
 
     cli.print_line("Welcome to TimeOS");
 
