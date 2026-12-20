@@ -70,3 +70,28 @@ pub struct EfiBootServices {
     set_mem: usize,
     create_event_ex: usize,
 }
+
+impl EfiBootServices {
+    pub unsafe fn load_image<const N: usize>(
+        &self,
+        parent_image_handle: EfiHandle,
+        device_path: *mut Option<EfiDevicePathProtocol>,
+    ) -> Option<EfiHandle> {
+        let mut new_image_handle: EfiHandle = core::ptr::null_mut();
+        let status = unsafe {
+            (self.load_image)(
+                false,
+                parent_image_handle,
+                device_path,
+                core::ptr::null_mut(),
+                0,
+                &mut new_image_handle,
+            )
+        };
+        if status == EfiStatus(0) {
+            Some(new_image_handle)
+        } else {
+            None
+        }
+    }
+}
