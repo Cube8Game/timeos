@@ -405,7 +405,7 @@ impl<'a> Cli for SimpleCli<'a> {
             .filter(|command| command.starts_with(line))
             .collect();
         if matches.len() == 1 {
-            Some(matches[0].to_string())
+            Some([matches[0], " "].concat())
         } else {
             None
         }
