@@ -1,5 +1,5 @@
 pub struct EfiDevicePathProtocol {
-    type_: u8,
-    sub_type: u8,
-    length: [u8; 2],
+    _type: u8,
+    _sub_type: u8,
+    _length: [u8; 2],
 }

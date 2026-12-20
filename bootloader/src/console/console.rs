@@ -23,7 +23,4 @@ impl Console {
     pub fn set_cursor_position(&mut self, x: usize, y: usize) {
         self.output_handler.set_cursor_position(x, y);
     }
-    pub fn move_cursor(&mut self, x: isize, y: isize) {
-        self.output_handler.move_cursor(x, y);
-    }
 }

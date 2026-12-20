@@ -1,7 +1,12 @@
 use crate::{
     input::{
-        handler::{CharOrKey, KeyboardInputHandler, TextInputHandler, TextInputHandlerFallbackKey},
-        keyboard::KeyboardKey,
+        handler::{
+            CharOrKey,
+            // KeyboardInputHandler,
+            // TextInputHandler,
+            TextInputHandlerFallbackKey,
+        },
+        // keyboard::KeyboardKey,
     },
     output::handler::ConsoleOutputHandler,
     uefi::{
@@ -17,32 +22,32 @@ pub struct EfiKeyInputHandler<'a> {
     pub boot_services: &'a mut EfiBootServices,
 }
 
-impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
-    fn next_key(&mut self) -> Option<KeyboardKey> {
-        let key_input_protocol = &mut self.key_input_protocol;
-        if let Some(key) = key_input_protocol.read_key() {
-            Some(key)
-        } else {
-            None
-        }
-    }
+// impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
+//     fn next_key(&mut self) -> Option<KeyboardKey> {
+//         let key_input_protocol = &mut self.key_input_protocol;
+//         if let Some(key) = key_input_protocol.read_key() {
+//             Some(key)
+//         } else {
+//             None
+//         }
+//     }
 
-    fn wait_for_key_no_consume(&mut self) {
-        self.key_input_protocol
-            .wait_for_key(&mut self.boot_services);
-    }
-}
+//     fn wait_for_key_no_consume(&mut self) {
+//         self.key_input_protocol
+//             .wait_for_key(&mut self.boot_services);
+//     }
+// }
 
-impl<'a> TextInputHandler for EfiKeyInputHandler<'a> {
-    fn next_character(&mut self) -> Option<char> {
-        self.key_input_protocol.read_efi_key()?.to_char()
-    }
+// impl<'a> TextInputHandler for EfiKeyInputHandler<'a> {
+//     fn next_character(&mut self) -> Option<char> {
+//         self.key_input_protocol.read_efi_key()?.to_char()
+//     }
 
-    fn wait_for_character_no_consume(&mut self) {
-        self.key_input_protocol
-            .wait_for_key(&mut self.boot_services);
-    }
-}
+//     fn wait_for_character_no_consume(&mut self) {
+//         self.key_input_protocol
+//             .wait_for_key(&mut self.boot_services);
+//     }
+// }
 
 impl<'a> TextInputHandlerFallbackKey for EfiKeyInputHandler<'a> {
     fn next_character_or_key(&mut self) -> Option<CharOrKey> {
@@ -99,9 +104,5 @@ impl<'a> ConsoleOutputHandler for EfiConsoleOutputHandler<'a> {
 
     fn set_cursor_position(&mut self, x: usize, y: usize) {
         self.console_output_protocol.set_cursor_position(x, y);
-    }
-
-    fn move_cursor(&mut self, x: isize, y: isize) {
-        self.console_output_protocol.move_cursor(x, y);
     }
 }

@@ -10,7 +10,7 @@ use alloc::{
 use crate::{
     console::Console,
     input::{
-        handler::{CharOrKey, TextInputHandler, TextInputHandlerFallbackKey},
+        handler::{CharOrKey, TextInputHandlerFallbackKey},
         keyboard::KeyboardKey,
     },
     output::handler::ConsoleOutputHandler,
@@ -87,7 +87,7 @@ impl CliLineBuffer {
     }
 
     pub fn move_cursor(&mut self, offset: isize, console: &mut Console) {
-        let new_cursor_position = (self.cursor_position as isize + offset);
+        let new_cursor_position = self.cursor_position as isize + offset;
         if new_cursor_position < 0 {
             return;
         }
@@ -126,9 +126,6 @@ pub trait Cli {
     }
     fn clear(&mut self) {
         self.get_console().clear();
-    }
-    fn move_cursor(&mut self, offset: isize) {
-        self.get_console().move_cursor(offset, 0);
     }
     fn start(&mut self) -> ! {
         self.show_prompt();

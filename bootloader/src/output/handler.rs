@@ -9,5 +9,4 @@ pub trait ConsoleOutputHandler {
     fn clear(&mut self);
     fn get_cursor_position(&mut self) -> (usize, usize);
     fn set_cursor_position(&mut self, x: usize, y: usize);
-    fn move_cursor(&mut self, x: isize, y: isize);
 }
