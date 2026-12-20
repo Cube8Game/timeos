@@ -1,10 +1,7 @@
 use crate::{
     input::{
-        handler::{
-            // KeyboardInputHandler,
-            TextInputHandler,
-        },
-        // keyboard::KeyboardKey,
+        handler::{CharOrKey, KeyboardInputHandler, TextInputHandler, TextInputHandlerFallbackKey},
+        keyboard::KeyboardKey,
     },
     output::handler::ConsoleOutputHandler,
     uefi::{
@@ -15,54 +12,53 @@ use crate::{
 
 use core::fmt::Write as _;
 
-// pub struct EfiKeyInputHandler<'a> {
-//     pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
-//     pub boot_services: &'a mut EfiBootServices,
-// }
-
-// impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
-//     fn next_key(&mut self) -> Option<KeyboardKey> {
-//         let key_input_protocol = &mut self.key_input_protocol;
-//         if let Some(key) = key_input_protocol.read_key() {
-//             Some(key)
-//         } else {
-//             None
-//         }
-//     }
-
-//     fn wait_for_key(&mut self) -> KeyboardKey {
-//         let key_input_protocol = &mut self.key_input_protocol;
-//         key_input_protocol.wait_for_key(&self.boot_services);
-//         if let Some(key) = key_input_protocol.read_key() {
-//             key
-//         } else {
-//             // This should only happen if the key is not registered in the KeyboardKey enum
-//             KeyboardKey::Space
-//         }
-//     }
-// }
-
-pub struct EfiTextInputHandler<'a> {
+pub struct EfiKeyInputHandler<'a> {
     pub key_input_protocol: &'a mut EfiSimpleTextInputProtocol,
     pub boot_services: &'a mut EfiBootServices,
 }
 
-impl<'a> TextInputHandler for EfiTextInputHandler<'a> {
+impl<'a> KeyboardInputHandler for EfiKeyInputHandler<'a> {
+    fn next_key(&mut self) -> Option<KeyboardKey> {
+        let key_input_protocol = &mut self.key_input_protocol;
+        if let Some(key) = key_input_protocol.read_key() {
+            Some(key)
+        } else {
+            None
+        }
+    }
+
+    fn wait_for_key_no_consume(&mut self) {
+        self.key_input_protocol
+            .wait_for_key(&mut self.boot_services);
+    }
+}
+
+impl<'a> TextInputHandler for EfiKeyInputHandler<'a> {
     fn next_character(&mut self) -> Option<char> {
         self.key_input_protocol.read_efi_key()?.to_char()
     }
 
-    fn wait_for_character(&mut self) -> char {
-        loop {
-            self.key_input_protocol
-                .wait_for_key(&mut self.boot_services);
-            if let Some(k) = self.key_input_protocol.read_efi_key() {
-                // Should always return Some unless the wait_for_key event fails for some reason
-                if let Some(c) = k.to_char() {
-                    return c;
-                }
-            }
+    fn wait_for_character_no_consume(&mut self) {
+        self.key_input_protocol
+            .wait_for_key(&mut self.boot_services);
+    }
+}
+
+impl<'a> TextInputHandlerFallbackKey for EfiKeyInputHandler<'a> {
+    fn next_character_or_key(&mut self) -> Option<CharOrKey> {
+        let efi_key = self.key_input_protocol.read_efi_key()?;
+        if let Some(c) = efi_key.to_char() {
+            Some(CharOrKey::Char(c))
+        } else if let Some(k) = efi_key.to_input_key() {
+            Some(CharOrKey::Key(k))
+        } else {
+            None
         }
+    }
+
+    fn wait_for_character_or_key_no_consume(&mut self) {
+        self.key_input_protocol
+            .wait_for_key(&mut self.boot_services);
     }
 }
 

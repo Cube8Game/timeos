@@ -8,7 +8,12 @@ use alloc::{
 };
 
 use crate::{
-    console::Console, input::handler::TextInputHandler, output::handler::ConsoleOutputHandler,
+    console::Console,
+    input::{
+        handler::{CharOrKey, TextInputHandler, TextInputHandlerFallbackKey},
+        keyboard::KeyboardKey,
+    },
+    output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
 };
 
@@ -31,8 +36,14 @@ impl CliLineBuffer {
         &self.buffer
     }
 
+    pub fn update_cursor_position(&mut self, console: &mut Console) {
+        console.set_cursor_position(
+            self.initial_cursor_position.0 + self.cursor_position,
+            self.initial_cursor_position.1,
+        );
+    }
+
     pub fn set_string_buffer(&mut self, buffer: String, console: &mut Console) {
-        let cursor_position = self.cursor_position;
         console.set_cursor_position(
             self.initial_cursor_position.0,
             self.initial_cursor_position.1,
@@ -44,21 +55,18 @@ impl CliLineBuffer {
             self.initial_cursor_position.1,
         );
         console.output_handler.write(&self.buffer);
-        console.set_cursor_position(
-            self.initial_cursor_position.0 + cursor_position,
-            self.initial_cursor_position.1,
-        );
+        self.update_cursor_position(console);
     }
 
     pub fn pop(&mut self, console: &mut Console) {
         if self.cursor_position == 0 {
             return;
         }
-        self.cursor_position -= 1;
+        self.move_cursor(-1, console);
         self.set_string_buffer(
             [
-                &self.buffer[..self.cursor_position],
-                &self.buffer[self.cursor_position + 1..],
+                self.buffer.get(..self.cursor_position).unwrap_or(""),
+                self.buffer.get(self.cursor_position + 1..).unwrap_or(""),
             ]
             .concat(),
             console,
@@ -66,9 +74,16 @@ impl CliLineBuffer {
     }
 
     pub fn push(&mut self, c: char, console: &mut Console) {
-        let mut original_buffer = self.buffer.clone();
-        original_buffer.push(c);
-        self.set_string_buffer(original_buffer, console);
+        self.set_string_buffer(
+            [
+                self.buffer.get(..self.cursor_position).unwrap_or(""),
+                c.to_string().as_str(),
+                self.buffer.get(self.cursor_position..).unwrap_or(""),
+            ]
+            .concat(),
+            console,
+        );
+        self.move_cursor(1, console);
     }
 
     pub fn move_cursor(&mut self, offset: isize, console: &mut Console) {
@@ -81,16 +96,13 @@ impl CliLineBuffer {
         }
         let new_cursor_position = new_cursor_position as usize;
         self.cursor_position = new_cursor_position;
-        console.set_cursor_position(
-            self.initial_cursor_position.0 + self.cursor_position,
-            self.initial_cursor_position.1,
-        );
+        self.update_cursor_position(console);
     }
 }
 
 pub trait Cli {
     fn get_console(&mut self) -> &mut Console;
-    fn get_input_handler(&mut self) -> &mut dyn TextInputHandler {
+    fn get_input_handler(&mut self) -> &mut dyn TextInputHandlerFallbackKey {
         self.get_console().input_handler.as_mut()
     }
     fn get_output_handler(&mut self) -> &mut dyn ConsoleOutputHandler {
@@ -122,25 +134,32 @@ pub trait Cli {
         self.show_prompt();
         let mut buffer = CliLineBuffer::new(self.get_console());
         loop {
-            let c = self.get_input_handler().wait_for_character();
+            let c = self.get_input_handler().wait_for_character_or_key();
             match c {
-                '\n' | '\r' => {
+                CharOrKey::Char('\n') | CharOrKey::Char('\r') => {
                     self.get_output_handler().write_line("");
                     self.on_line_entered(buffer.get_string_buffer());
                     self.show_prompt();
                     buffer = CliLineBuffer::new(self.get_console());
                 }
-                '\x08' => {
+                CharOrKey::Char('\x08') => {
                     if !buffer.get_string_buffer().is_empty() {
                         buffer.pop(self.get_console());
                     }
                 }
-                ' ' => {
+                CharOrKey::Char(' ') => {
                     buffer.push(' ', self.get_console());
                 }
-                _ => {
+                CharOrKey::Char(c) => {
                     buffer.push(c, self.get_console());
                 }
+                CharOrKey::Key(KeyboardKey::Left) => {
+                    buffer.move_cursor(-1, self.get_console());
+                }
+                CharOrKey::Key(KeyboardKey::Right) => {
+                    buffer.move_cursor(1, self.get_console());
+                }
+                CharOrKey::Key(_) => {}
             }
         }
     }
