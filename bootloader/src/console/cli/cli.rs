@@ -11,7 +11,7 @@ use crate::{
     console::Console,
     input::{
         handler::{CharOrKey, TextInputHandlerFallbackKey},
-        keyboard::KeyboardKey::{self, S},
+        keyboard::KeyboardKey::{self},
     },
     output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
