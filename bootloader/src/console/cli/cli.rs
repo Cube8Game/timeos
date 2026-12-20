@@ -87,7 +87,8 @@ impl CliLineBuffer {
     }
 
     pub fn move_cursor(&mut self, offset: isize, console: &mut Console) {
-        let new_cursor_position = self.cursor_position as isize + offset;
+        let new_cursor_position =
+            (self.cursor_position as isize + offset).clamp(0, self.buffer.len() as isize);
         if new_cursor_position < 0 {
             return;
         }
@@ -97,6 +98,16 @@ impl CliLineBuffer {
         let new_cursor_position = new_cursor_position as usize;
         self.cursor_position = new_cursor_position;
         self.update_cursor_position(console);
+    }
+
+    pub fn reset_cursor(&mut self, console: &mut Console) {
+        self.cursor_position = 0;
+        self.update_cursor_position(console);
+    }
+
+    pub fn set_cursor_position(&mut self, position: usize, console: &mut Console) {
+        self.reset_cursor(console);
+        self.move_cursor(position as isize, console);
     }
 }
 
@@ -130,6 +141,8 @@ pub trait Cli {
     fn start(&mut self) -> ! {
         self.show_prompt();
         let mut buffer = CliLineBuffer::new(self.get_console());
+        let mut history: Vec<String> = Vec::new();
+        let mut history_position = 0;
         loop {
             let c = self.get_input_handler().wait_for_character_or_key();
             match c {
@@ -137,6 +150,8 @@ pub trait Cli {
                     self.get_output_handler().write_line("");
                     self.on_line_entered(buffer.get_string_buffer());
                     self.show_prompt();
+                    history.push(buffer.get_string_buffer().to_string());
+                    history_position = history.len();
                     buffer = CliLineBuffer::new(self.get_console());
                 }
                 CharOrKey::Char('\x08') => {
@@ -155,6 +170,29 @@ pub trait Cli {
                 }
                 CharOrKey::Key(KeyboardKey::Right) => {
                     buffer.move_cursor(1, self.get_console());
+                }
+                CharOrKey::Key(KeyboardKey::Up) => {
+                    if history_position > 0 {
+                        history_position -= 1;
+                    }
+                    if let Some(previous_command) = history.get(history_position) {
+                        buffer.set_string_buffer(previous_command.clone(), self.get_console());
+                        buffer.set_cursor_position(previous_command.len(), self.get_console());
+                    }
+                }
+                CharOrKey::Key(KeyboardKey::Down) => {
+                    if history_position >= history.len() {
+                        buffer.set_string_buffer(String::new(), self.get_console());
+                        continue;
+                    }
+                    let next_command = match history.get(history_position + 1) {
+                        Some(command) => command.clone(),
+                        None => String::new(),
+                    };
+                    history_position += 1;
+                    let command_length = next_command.len();
+                    buffer.set_string_buffer(next_command, self.get_console());
+                    buffer.set_cursor_position(command_length, self.get_console());
                 }
                 CharOrKey::Key(_) => {}
             }
