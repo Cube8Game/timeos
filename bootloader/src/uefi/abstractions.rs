@@ -94,4 +94,18 @@ impl<'a> ConsoleOutputHandler for EfiConsoleOutputHandler<'a> {
     fn clear(&mut self) {
         self.console_output_protocol.clear_screen();
     }
+
+    fn get_cursor_position(&mut self) -> (usize, usize) {
+        match self.console_output_protocol.get_cursor_position() {
+            (x, y) => (x as usize, y as usize),
+        }
+    }
+
+    fn set_cursor_position(&mut self, x: usize, y: usize) {
+        self.console_output_protocol.set_cursor_position(x, y);
+    }
+
+    fn move_cursor(&mut self, x: isize, y: isize) {
+        self.console_output_protocol.move_cursor(x, y);
+    }
 }

@@ -8,9 +8,49 @@ use alloc::{
 };
 
 use crate::{
-    console::Console, input::handler::TextInputHandler, output::handler::ConsoleOutputHandler,
+    console::{self, Console},
+    input::handler::TextInputHandler,
+    output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
 };
+
+pub struct CliLineBuffer {
+    buffer: String,
+    cursor_position: (usize, usize),
+}
+
+impl CliLineBuffer {
+    pub fn new(position: (usize, usize)) -> Self {
+        Self {
+            buffer: String::new(),
+            cursor_position: position,
+        }
+    }
+
+    pub fn get_string_buffer(&self) -> &str {
+        &self.buffer
+    }
+
+    pub fn set_string_buffer(&mut self, buffer: String, console: &mut Console) {
+        console.set_cursor_position(self.cursor_position.0, self.cursor_position.1);
+        console.output_handler.write(&" ".repeat(self.buffer.len()));
+        self.buffer = buffer;
+        console.set_cursor_position(self.cursor_position.0, self.cursor_position.1);
+        console.output_handler.write(&self.buffer);
+    }
+
+    pub fn pop(&mut self, console: &mut Console) {
+        let mut original_buffer = self.buffer.clone();
+        original_buffer.pop();
+        self.set_string_buffer(original_buffer, console);
+    }
+
+    pub fn push(&mut self, c: char, console: &mut Console) {
+        let mut original_buffer = self.buffer.clone();
+        original_buffer.push(c);
+        self.set_string_buffer(original_buffer, console);
+    }
+}
 
 pub trait Cli {
     fn get_console(&mut self) -> &mut Console;
@@ -39,31 +79,39 @@ pub trait Cli {
     fn clear(&mut self) {
         self.get_console().clear();
     }
+    fn get_cursor_position(&mut self) -> (usize, usize) {
+        self.get_console().get_cursor_position()
+    }
+    fn set_cursor_position(&mut self, x: usize, y: usize) {
+        self.get_console().set_cursor_position(x, y);
+    }
+    fn move_cursor(&mut self, x: isize, y: isize) {
+        self.get_console().move_cursor(x, y);
+    }
     fn start(&mut self) -> ! {
         self.show_prompt();
-        let mut buffer = String::new();
+        let mut initial_cursor_position = self.get_cursor_position();
+        let mut buffer = CliLineBuffer::new(initial_cursor_position);
         loop {
             let c = self.get_input_handler().wait_for_character();
             match c {
                 '\n' | '\r' => {
                     self.get_output_handler().write_line("");
-                    self.on_line_entered(&buffer);
-                    buffer.clear();
+                    self.on_line_entered(buffer.get_string_buffer());
                     self.show_prompt();
+                    initial_cursor_position = self.get_cursor_position();
+                    buffer = CliLineBuffer::new(initial_cursor_position);
                 }
                 '\x08' => {
-                    if !buffer.is_empty() {
-                        buffer.pop();
-                        self.get_output_handler().write("\x08 \x08");
+                    if !buffer.get_string_buffer().is_empty() {
+                        buffer.pop(self.get_console());
                     }
                 }
                 ' ' => {
-                    buffer.push(' ');
-                    self.get_output_handler().write(" ");
+                    buffer.push(' ', self.get_console());
                 }
                 _ => {
-                    buffer.push(c);
-                    self.get_output_handler().write(&c.to_string());
+                    buffer.push(c, self.get_console());
                 }
             }
         }

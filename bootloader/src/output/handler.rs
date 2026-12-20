@@ -7,4 +7,7 @@ pub trait ConsoleOutputHandler {
     fn show_cursor(&mut self);
     fn hide_cursor(&mut self);
     fn clear(&mut self);
+    fn get_cursor_position(&mut self) -> (usize, usize);
+    fn set_cursor_position(&mut self, x: usize, y: usize);
+    fn move_cursor(&mut self, x: isize, y: isize);
 }
