@@ -11,6 +11,7 @@ This OS is written fully in Rust, with no external dependencies whatsoever. All 
 ### Editor & AI
 I use VSCode, and as such, I use GitHub Copilot's IntelliSense (text completion) features. I plan to eventually switch to VSCodium, which does not have these features by default. This OS never has and never will be assisted by agentic or autonomous AI coding, nor will it ever have large portions of AI-generated code.
 ## Contributing
+Before making any sort of contribution, make sure to read CONTRIBUTING.md
 ### Pull requests
 This project is currently not accepting pull requests since it is very early in development and I would like to get it to a semi-working state before allowing external code contributions. When it does, it will only be from a small, carefully selected group of people. This is to prevent AI contributions, or otherwise ambiguously licensed or low quality contributions.
 ### Issues
