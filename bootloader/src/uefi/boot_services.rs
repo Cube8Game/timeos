@@ -1,6 +1,9 @@
 use core::ffi::c_void;
 
-use crate::uefi::types::{EfiEvent, EfiStatus};
+use crate::uefi::{
+    devices::EfiDevicePathProtocol,
+    types::{EfiEvent, EfiHandle, EfiStatus},
+};
 
 use super::{table::EfiTableHeader, types::EfiMemoryType};
 
@@ -39,11 +42,11 @@ pub struct EfiBootServices {
     install_configuration_table: usize,
     load_image: unsafe extern "efiapi" fn(
         boot_policy: bool,
-        parent_image_handle: usize,
-        device_path: *mut c_void,
+        parent_image_handle: EfiHandle,
+        device_path: *mut Option<EfiDevicePathProtocol>,
         source_buffer: *mut c_void,
         source_size: usize,
-        image_handle: *mut usize,
+        image_handle: *mut EfiHandle,
     ) -> EfiStatus,
     start_image: usize,
     exit: usize,
