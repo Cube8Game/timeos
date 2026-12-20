@@ -8,22 +8,22 @@ use alloc::{
 };
 
 use crate::{
-    console::{self, Console},
-    input::handler::TextInputHandler,
-    output::handler::ConsoleOutputHandler,
+    console::Console, input::handler::TextInputHandler, output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
 };
 
 pub struct CliLineBuffer {
     buffer: String,
-    cursor_position: (usize, usize),
+    initial_cursor_position: (usize, usize),
+    cursor_position: usize,
 }
 
 impl CliLineBuffer {
-    pub fn new(position: (usize, usize)) -> Self {
+    pub fn new(console: &mut Console) -> Self {
         Self {
             buffer: String::new(),
-            cursor_position: position,
+            initial_cursor_position: console.get_cursor_position(),
+            cursor_position: 0,
         }
     }
 
@@ -32,23 +32,59 @@ impl CliLineBuffer {
     }
 
     pub fn set_string_buffer(&mut self, buffer: String, console: &mut Console) {
-        console.set_cursor_position(self.cursor_position.0, self.cursor_position.1);
+        let cursor_position = self.cursor_position;
+        console.set_cursor_position(
+            self.initial_cursor_position.0,
+            self.initial_cursor_position.1,
+        );
         console.output_handler.write(&" ".repeat(self.buffer.len()));
         self.buffer = buffer;
-        console.set_cursor_position(self.cursor_position.0, self.cursor_position.1);
+        console.set_cursor_position(
+            self.initial_cursor_position.0,
+            self.initial_cursor_position.1,
+        );
         console.output_handler.write(&self.buffer);
+        console.set_cursor_position(
+            self.initial_cursor_position.0 + cursor_position,
+            self.initial_cursor_position.1,
+        );
     }
 
     pub fn pop(&mut self, console: &mut Console) {
-        let mut original_buffer = self.buffer.clone();
-        original_buffer.pop();
-        self.set_string_buffer(original_buffer, console);
+        if self.cursor_position == 0 {
+            return;
+        }
+        self.cursor_position -= 1;
+        self.set_string_buffer(
+            [
+                &self.buffer[..self.cursor_position],
+                &self.buffer[self.cursor_position + 1..],
+            ]
+            .concat(),
+            console,
+        );
     }
 
     pub fn push(&mut self, c: char, console: &mut Console) {
         let mut original_buffer = self.buffer.clone();
         original_buffer.push(c);
         self.set_string_buffer(original_buffer, console);
+    }
+
+    pub fn move_cursor(&mut self, offset: isize, console: &mut Console) {
+        let new_cursor_position = (self.cursor_position as isize + offset);
+        if new_cursor_position < 0 {
+            return;
+        }
+        if new_cursor_position > self.buffer.len() as isize {
+            return;
+        }
+        let new_cursor_position = new_cursor_position as usize;
+        self.cursor_position = new_cursor_position;
+        console.set_cursor_position(
+            self.initial_cursor_position.0 + self.cursor_position,
+            self.initial_cursor_position.1,
+        );
     }
 }
 
@@ -79,19 +115,12 @@ pub trait Cli {
     fn clear(&mut self) {
         self.get_console().clear();
     }
-    fn get_cursor_position(&mut self) -> (usize, usize) {
-        self.get_console().get_cursor_position()
-    }
-    fn set_cursor_position(&mut self, x: usize, y: usize) {
-        self.get_console().set_cursor_position(x, y);
-    }
-    fn move_cursor(&mut self, x: isize, y: isize) {
-        self.get_console().move_cursor(x, y);
+    fn move_cursor(&mut self, offset: isize) {
+        self.get_console().move_cursor(offset, 0);
     }
     fn start(&mut self) -> ! {
         self.show_prompt();
-        let mut initial_cursor_position = self.get_cursor_position();
-        let mut buffer = CliLineBuffer::new(initial_cursor_position);
+        let mut buffer = CliLineBuffer::new(self.get_console());
         loop {
             let c = self.get_input_handler().wait_for_character();
             match c {
@@ -99,8 +128,7 @@ pub trait Cli {
                     self.get_output_handler().write_line("");
                     self.on_line_entered(buffer.get_string_buffer());
                     self.show_prompt();
-                    initial_cursor_position = self.get_cursor_position();
-                    buffer = CliLineBuffer::new(initial_cursor_position);
+                    buffer = CliLineBuffer::new(self.get_console());
                 }
                 '\x08' => {
                     if !buffer.get_string_buffer().is_empty() {
