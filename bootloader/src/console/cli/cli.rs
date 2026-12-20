@@ -11,7 +11,7 @@ use crate::{
     console::Console,
     input::{
         handler::{CharOrKey, TextInputHandlerFallbackKey},
-        keyboard::KeyboardKey,
+        keyboard::KeyboardKey::{self, S},
     },
     output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
@@ -138,6 +138,9 @@ pub trait Cli {
     fn clear(&mut self) {
         self.get_console().clear();
     }
+    fn complete(&mut self, _line: &str) -> Option<String> {
+        None
+    }
     fn start(&mut self) -> ! {
         self.show_prompt();
         let mut buffer = CliLineBuffer::new(self.get_console());
@@ -153,6 +156,16 @@ pub trait Cli {
                     history.push(buffer.get_string_buffer().to_string());
                     history_position = history.len();
                     buffer = CliLineBuffer::new(self.get_console());
+                }
+                CharOrKey::Char('\t') => {
+                    if let Some(completion) = self.complete(buffer.get_string_buffer()) {
+                        // Currently only completes from the end of the line
+                        buffer.set_string_buffer(completion, self.get_console());
+                        buffer.set_cursor_position(
+                            buffer.get_string_buffer().len(),
+                            self.get_console(),
+                        );
+                    }
                 }
                 CharOrKey::Char('\x08') => {
                     if !buffer.get_string_buffer().is_empty() {
@@ -377,6 +390,25 @@ impl<'a> SimpleCli<'a> {
 impl<'a> Cli for SimpleCli<'a> {
     fn get_console(&mut self) -> &mut Console {
         &mut self.console
+    }
+
+    fn complete(&mut self, line: &str) -> Option<String> {
+        let args = Self::parse_args(line);
+        // Don't complete arguments for now, only complete the command name
+        if args.len() > 1 {
+            return None;
+        }
+        let line = args.get(0)?;
+        let matches: Vec<&String> = self
+            .commands
+            .keys()
+            .filter(|command| command.starts_with(line))
+            .collect();
+        if matches.len() == 1 {
+            Some(matches[0].to_string())
+        } else {
+            None
+        }
     }
 
     fn on_line_entered(&mut self, line: &str) {
