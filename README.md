@@ -1,6 +1,8 @@
 # TimeOS
 ## Features
 Currently, TimeOS is only a simple UEFI program with a basic CLI.
+## How to build
+Run `cargo build` to build the TimeOS binary and `bash timeos-to-img.sh` to turn it into a bootable image.
 ## How to run
 Flash the timeos.img file onto a USB drive and boot it on a UEFI system.
 ## Why I made this
