@@ -44,11 +44,15 @@ impl CliLineBuffer {
     }
 
     pub fn set_string_buffer(&mut self, buffer: String, console: &mut Console) {
-        console.set_cursor_position(
-            self.initial_cursor_position.0,
-            self.initial_cursor_position.1,
-        );
-        console.output_handler.write(&" ".repeat(self.buffer.len()));
+        if buffer.len() < self.buffer.len() {
+            console.set_cursor_position(
+                self.initial_cursor_position.0 + buffer.len(),
+                self.initial_cursor_position.1,
+            );
+            console
+                .output_handler
+                .write(&" ".repeat(self.buffer.len() - buffer.len()));
+        }
         self.buffer = buffer;
         console.set_cursor_position(
             self.initial_cursor_position.0,
