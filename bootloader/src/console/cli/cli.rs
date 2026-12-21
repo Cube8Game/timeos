@@ -130,7 +130,13 @@ pub trait Cli {
     fn print_line(&mut self, message: &str) {
         self.get_output_handler().write_line(message);
     }
+    fn set_prompt(&mut self, _prompt: &str) {}
+    fn get_prompt(&self) -> &str {
+        "timeos"
+    }
     fn show_prompt(&mut self) {
+        let prompt = self.get_prompt().to_string();
+        self.print(&prompt);
         self.print("> ");
     }
     fn show_cursor(&mut self) {
@@ -242,6 +248,7 @@ pub struct SimpleCli<'a> {
     pub console: Console,
     commands: BTreeMap<String, SimpleCommand>,
     shutdown_manager: &'a mut dyn ShutdownManager,
+    prompt: String,
 }
 
 impl<'a> SimpleCli<'a> {
@@ -312,6 +319,16 @@ impl<'a> SimpleCli<'a> {
             ),
         );
         commands.insert(
+            "set-prompt".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, args: Vec<String>| {
+                    cli.set_prompt(&args.join(" "));
+                },
+                "<message>".to_string(),
+                "Sets the command prompt".to_string(),
+            ),
+        );
+        commands.insert(
             "help".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, args: Vec<String>| {
@@ -325,6 +342,7 @@ impl<'a> SimpleCli<'a> {
             console,
             commands,
             shutdown_manager,
+            prompt: "timeos".to_string(),
         }
     }
 
@@ -394,6 +412,14 @@ impl<'a> SimpleCli<'a> {
 impl<'a> Cli for SimpleCli<'a> {
     fn get_console(&mut self) -> &mut Console {
         &mut self.console
+    }
+
+    fn set_prompt(&mut self, prompt: &str) {
+        self.prompt = prompt.to_string();
+    }
+
+    fn get_prompt(&self) -> &str {
+        &self.prompt
     }
 
     fn complete(&mut self, line: &str) -> Option<String> {
