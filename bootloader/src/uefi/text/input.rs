@@ -19,8 +19,8 @@ impl EfiInputKey {
     pub fn to_char(&self) -> Option<char> {
         let char_num = self.unicode_char.0 as u32;
         // Don't accept the null character, as it means that either a scan code was used instead, or reading failed.
+        // TODO: Handle non-ASCII characters properly (i.e., UTF-16 encoding)
         if char_num >= 128 || char_num == 0 {
-            // TODO: Handle non-ASCII characters properly (i.e., UTF-16 encoding)
             None
         } else {
             Some(char::from_u32(char_num)?)
@@ -57,8 +57,8 @@ impl EfiSimpleTextInputProtocol {
             unicode_char: EfiChar16(0),
         };
         let status = unsafe { (self.read_key_stroke)(self, &mut buffer) };
+        // EFI_SUCCESS
         if status == EfiStatus(0) {
-            // EFI_SUCCESS
             Some(buffer)
         } else {
             None

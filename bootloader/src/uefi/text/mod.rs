@@ -13,8 +13,8 @@ impl EfiChar16 {
     /// Converts a Rust `char` to an `EfiChar16`. Returns `None` if the character cannot be represented in ASCII (i.e., if it is greater than 127).
     pub fn from_char(c: char) -> Option<Self> {
         let char_num = c as u32;
+        // TODO: Handle non-ASCII characters properly (i.e., UTF-16 encoding)
         if char_num >= 128 {
-            // TODO: Handle non-ASCII characters properly (i.e., UTF-16 encoding)
             return None;
         }
         Some(Self(c as u16))
