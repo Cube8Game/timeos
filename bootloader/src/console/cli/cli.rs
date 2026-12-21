@@ -139,6 +139,9 @@ pub trait Cli {
         self.print(&prompt);
         self.print("> ");
     }
+    fn show_initial_message(&mut self) {
+        self.print_line("Welcome to TimeOS");
+    }
     fn show_cursor(&mut self) {
         self.get_console().show_cursor();
     }
@@ -152,6 +155,7 @@ pub trait Cli {
         None
     }
     fn start(&mut self) -> ! {
+        self.show_initial_message();
         self.show_prompt();
         let mut buffer = CliLineBuffer::new(self.get_console());
         let mut history: Vec<String> = Vec::new();
@@ -243,6 +247,22 @@ impl SimpleCommand {
         }
     }
 }
+
+const STARTUP_ASCII: &str = "###### ###### ### ### ######
+###### ###### ####### ######
+  ##     ##   ## # ## ####  
+  ##     ##   ##   ## ##    
+  ##   ###### ##   ## ######
+  ##   ###### ##   ## ######
+                            
+        #####   #####       
+       ####### ######       
+       ##   ## ##           
+       ##   ## #####        
+       ##   ##  #####       
+       ##   ##     ##       
+       ####### ######       
+        #####  #####        ";
 
 pub struct SimpleCli<'a> {
     pub console: Console,
@@ -420,6 +440,10 @@ impl<'a> Cli for SimpleCli<'a> {
 
     fn get_prompt(&self) -> &str {
         &self.prompt
+    }
+
+    fn show_initial_message(&mut self) {
+        self.print_line(STARTUP_ASCII);
     }
 
     fn complete(&mut self, line: &str) -> Option<String> {
