@@ -24,6 +24,10 @@ Feel free to submit issues, but keep in mind that this project is in very early 
 - [ ] Microkernel
 - [ ] Basic I/O
 - [ ] Filesystem
+### Non-technical
+The following checklist is things that don't relate directly to the code of the project, but the project's branding and such.
+- [ ] Logo
+- [ ] Website
 ## Screenshots
 (apologies for the low quality image, I don't have a capture card)
 <img width="1600" height="1093" alt="image" src="https://github.com/user-attachments/assets/cfc4bb2c-f697-4b57-ab37-2c34a6013374" />
