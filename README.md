@@ -30,4 +30,4 @@ The following checklist is things that don't relate directly to the code of the 
 - [ ] Website
 ## Screenshots
 (apologies for the low quality image, I don't have a capture card)
-<img width="1600" height="1093" alt="image" src="https://github.com/user-attachments/assets/cfc4bb2c-f697-4b57-ab37-2c34a6013374" />
+<img width="1600" height="1204" alt="image" src="https://github.com/user-attachments/assets/779ae93a-54ec-41b9-afef-5d3f886346c3" />
