@@ -1,0 +1,2 @@
+# Introduction
+This book details design guidelines and principles of TimeOS, including how OS services and programs should be written. Keep in mind that TimeOS is in very early alpha, meaning this whole document is subject to change, and most of the content is based on my plans for what this OS should become. As such, the contents of this document will be high-level and not mention any implementation details yet.
