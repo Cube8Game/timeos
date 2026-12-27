@@ -40,3 +40,23 @@ impl EfiChar16 {
         Some(result)
     }
 }
+
+pub unsafe fn efi_char16_to_string(efi_string: *const EfiChar16) -> Option<String> {
+    if efi_string.is_null() {
+        return None;
+    }
+
+    let mut result = String::new();
+    let mut current = efi_string;
+
+    while (unsafe { *current }).0 != 0 {
+        let c = (unsafe { *current }).0 as u32;
+        if let Some(ch) = core::char::from_u32(c) {
+            result.push(ch);
+        } else {
+            return None;
+        }
+        current = unsafe { current.add(1) };
+    }
+    Some(result)
+}
