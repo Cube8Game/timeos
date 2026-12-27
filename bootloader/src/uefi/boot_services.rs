@@ -1,11 +1,21 @@
 use core::ffi::c_void;
 
+use alloc::vec::Vec;
+
 use crate::uefi::{
     devices::EfiDevicePathProtocol,
-    types::{EfiEvent, EfiHandle, EfiStatus},
+    types::{EfiEvent, EfiGuid, EfiHandle, EfiStatus},
 };
 
 use super::{table::EfiTableHeader, types::EfiMemoryType};
+
+#[repr(u32)]
+#[derive(Debug, Clone, Copy)]
+pub enum EfiLocateSearchType {
+    AllHandles = 0,
+    ByRegister = 1,
+    ByProtocol = 2,
+}
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -35,15 +45,26 @@ pub struct EfiBootServices {
     install_protocol_interface: usize,
     reinstall_protocol_interface: usize,
     uninstall_protocol_interface: usize,
-    handle_protocol: usize,
+    handle_protocol: unsafe extern "efiapi" fn(
+        handle: EfiHandle,
+        protocol: *const EfiGuid,
+        interface: *mut *mut c_void,
+    ) -> EfiStatus,
+    _reserved: usize,
     register_protocol_notify: usize,
-    locate_handle: usize,
+    locate_handle: unsafe extern "efiapi" fn(
+        search_type: EfiLocateSearchType,
+        protocol: *const EfiGuid,
+        search_key: *mut c_void,
+        buffer_size: *mut usize,
+        buffer: *mut EfiHandle,
+    ) -> EfiStatus,
     locate_device_path: usize,
     install_configuration_table: usize,
     load_image: unsafe extern "efiapi" fn(
         boot_policy: bool,
         parent_image_handle: EfiHandle,
-        device_path: *mut Option<EfiDevicePathProtocol>,
+        device_path: *const EfiDevicePathProtocol,
         source_buffer: *mut c_void,
         source_size: usize,
         image_handle: *mut EfiHandle,
@@ -72,10 +93,10 @@ pub struct EfiBootServices {
 }
 
 impl EfiBootServices {
-    pub unsafe fn load_image<const N: usize>(
+    pub unsafe fn load_image(
         &self,
         parent_image_handle: EfiHandle,
-        device_path: *mut Option<EfiDevicePathProtocol>,
+        device_path: *const EfiDevicePathProtocol,
     ) -> Option<EfiHandle> {
         let mut new_image_handle: EfiHandle = core::ptr::null_mut();
         let status = unsafe {
@@ -93,5 +114,63 @@ impl EfiBootServices {
         } else {
             None
         }
+    }
+
+    pub unsafe fn locate_all_handles(&self) -> Result<Vec<EfiHandle>, EfiStatus> {
+        let mut buffer_size: usize = 0;
+        let status = unsafe {
+            (self.locate_handle)(
+                EfiLocateSearchType::AllHandles,
+                core::ptr::null(),
+                core::ptr::null_mut(),
+                &mut buffer_size,
+                core::ptr::null_mut(),
+            )
+        };
+        if status != EfiStatus::BUFFER_TOO_SMALL {
+            if status.is_success() && buffer_size == 0 {
+                return Ok(Vec::new());
+            }
+            return Err(status);
+        }
+
+        let mut handles: Vec<EfiHandle> =
+            Vec::with_capacity(buffer_size / core::mem::size_of::<EfiHandle>());
+        let status = unsafe {
+            (self.locate_handle)(
+                EfiLocateSearchType::AllHandles,
+                core::ptr::null(),
+                core::ptr::null_mut(),
+                &mut buffer_size,
+                handles.as_mut_ptr(),
+            )
+        };
+        if !status.is_success() {
+            return Err(status);
+        }
+
+        unsafe { handles.set_len(buffer_size / core::mem::size_of::<EfiHandle>()) };
+        Ok(handles)
+    }
+
+    pub unsafe fn locate_all_bootable_handles(&self) -> Result<Vec<EfiHandle>, EfiStatus> {
+        let handles = unsafe { self.locate_all_handles()? };
+        let mut bootable_handles = Vec::new();
+
+        for handle in handles {
+            let mut device_path: *mut EfiDevicePathProtocol = core::ptr::null_mut();
+            let status = unsafe {
+                (self.handle_protocol)(
+                    handle,
+                    &crate::uefi::guids::EFI_DEVICE_PATH_PROTOCOL_GUID,
+                    &mut device_path as *mut _ as *mut *mut c_void,
+                )
+            };
+            if status.is_success() && !device_path.is_null() {
+                bootable_handles.push(handle);
+            }
+        }
+
+        Ok(bootable_handles)
     }
 }

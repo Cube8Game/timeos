@@ -2,6 +2,7 @@ use core::cell::RefCell;
 
 use alloc::{
     collections::BTreeMap,
+    format,
     rc::Rc,
     string::{String, ToString as _},
     vec::Vec,
@@ -268,6 +269,7 @@ pub struct SimpleCli<'a> {
     pub console: Console,
     commands: BTreeMap<String, SimpleCommand>,
     shutdown_manager: &'a mut dyn ShutdownManager,
+    uefi_boot_services: Option<&'a mut crate::uefi::boot_services::EfiBootServices>,
     prompt: String,
 }
 
@@ -362,8 +364,33 @@ impl<'a> SimpleCli<'a> {
             console,
             commands,
             shutdown_manager,
+            uefi_boot_services: None,
             prompt: "timeos".to_string(),
         }
+    }
+
+    pub fn new_uefi(
+        console: Console,
+        shutdown_manager: &'a mut dyn ShutdownManager,
+        uefi_boot_services: &'a mut crate::uefi::boot_services::EfiBootServices,
+    ) -> Self {
+        let mut cli: SimpleCli<'_> = Self::new(console, shutdown_manager);
+        cli.uefi_boot_services = Some(uefi_boot_services);
+        cli.commands.insert(
+            "uefi-debug-list-devices".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, _args: Vec<String>| {
+                    if let Some(ref boot_services) = cli.uefi_boot_services {
+                        cli.print_line(&format!("{:?}", unsafe {
+                            boot_services.locate_all_bootable_handles()
+                        }));
+                    }
+                },
+                "".to_string(),
+                "Lists all connected devices for debugging purposes".to_string(),
+            ),
+        );
+        cli
     }
 
     pub fn parse_args(args: &str) -> Vec<String> {

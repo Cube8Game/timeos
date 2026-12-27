@@ -59,7 +59,9 @@ pub extern "efiapi" fn efi_main(
 
     let shutdown_manager =
         unsafe { system_table.runtime_services.as_mut().unwrap() } as &mut dyn ShutdownManager;
-    let mut cli = Box::new(SimpleCli::new(console, shutdown_manager));
+    let mut cli = Box::new(SimpleCli::new_uefi(console, shutdown_manager, unsafe {
+        system_table.boot_services.as_mut().unwrap()
+    }));
 
     cli.show_cursor();
 
