@@ -4,6 +4,7 @@ use alloc::vec::Vec;
 
 use crate::uefi::{
     devices::EfiDevicePathProtocol,
+    text::EfiChar16,
     types::{EfiEvent, EfiGuid, EfiHandle, EfiStatus},
 };
 
@@ -69,7 +70,11 @@ pub struct EfiBootServices {
         source_size: usize,
         image_handle: *mut EfiHandle,
     ) -> EfiStatus,
-    start_image: usize,
+    start_image: unsafe extern "efiapi" fn(
+        image_handle: EfiHandle,
+        exit_data_size: *mut usize,
+        exit_data: *mut *mut EfiChar16,
+    ) -> EfiStatus,
     exit: usize,
     unload_image: usize,
     exit_boot_services: usize,
@@ -97,7 +102,7 @@ impl EfiBootServices {
         &self,
         parent_image_handle: EfiHandle,
         device_path: *const EfiDevicePathProtocol,
-    ) -> Option<EfiHandle> {
+    ) -> Result<EfiHandle, EfiStatus> {
         let mut new_image_handle: EfiHandle = core::ptr::null_mut();
         let status = unsafe {
             (self.load_image)(
@@ -110,9 +115,9 @@ impl EfiBootServices {
             )
         };
         if status.is_success() {
-            Some(new_image_handle)
+            Ok(new_image_handle)
         } else {
-            None
+            Err(status)
         }
     }
 
@@ -153,7 +158,9 @@ impl EfiBootServices {
         Ok(handles)
     }
 
-    pub unsafe fn locate_all_bootable_handles(&self) -> Result<Vec<EfiHandle>, EfiStatus> {
+    pub unsafe fn locate_all_bootable_devices(
+        &self,
+    ) -> Result<Vec<(EfiHandle, *const EfiDevicePathProtocol)>, EfiStatus> {
         let handles = unsafe { self.locate_all_handles()? };
         let mut bootable_handles = Vec::new();
 
@@ -167,10 +174,31 @@ impl EfiBootServices {
                 )
             };
             if status.is_success() && !device_path.is_null() {
-                bootable_handles.push(handle);
+                bootable_handles.push((handle, device_path.cast_const()));
             }
         }
 
         Ok(bootable_handles)
+    }
+
+    pub unsafe fn chainload_image(
+        &self,
+        parent_image_handle: EfiHandle,
+        device_path: *const EfiDevicePathProtocol,
+    ) -> Result<EfiHandle, EfiStatus> {
+        let new_image_handle = unsafe { self.load_image(parent_image_handle, device_path) }?;
+
+        let status = unsafe {
+            (self.start_image)(
+                new_image_handle,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            )
+        };
+        if !status.is_success() {
+            return Err(status);
+        }
+
+        Ok(new_image_handle)
     }
 }

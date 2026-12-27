@@ -18,6 +18,7 @@ use uefi::table::EfiSystemTable;
 use crate::{
     console::cli::{Cli, SimpleCli},
     shutdown::ShutdownManager,
+    uefi::types::EfiHandle,
 };
 
 #[global_allocator]
@@ -31,10 +32,7 @@ fn panic(_info: &PanicInfo) -> ! {
 }
 
 #[unsafe(no_mangle)]
-pub extern "efiapi" fn efi_main(
-    _image_handle: usize, // TODO: Replace with actual image handle type
-    system_table: *mut EfiSystemTable,
-) -> ! {
+pub extern "efiapi" fn efi_main(image_handle: EfiHandle, system_table: *mut EfiSystemTable) -> ! {
     let system_table = unsafe { system_table.as_mut() }.expect("System table is null");
 
     // Initialize the global allocator with the boot services from the system table
@@ -59,9 +57,12 @@ pub extern "efiapi" fn efi_main(
 
     let shutdown_manager =
         unsafe { system_table.runtime_services.as_mut().unwrap() } as &mut dyn ShutdownManager;
-    let mut cli = Box::new(SimpleCli::new_uefi(console, shutdown_manager, unsafe {
-        system_table.boot_services.as_mut().unwrap()
-    }));
+    let mut cli = Box::new(SimpleCli::new_uefi(
+        console,
+        shutdown_manager,
+        unsafe { system_table.boot_services.as_mut().unwrap() },
+        image_handle,
+    ));
 
     cli.show_cursor();
 

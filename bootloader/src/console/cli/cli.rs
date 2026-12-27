@@ -270,6 +270,7 @@ pub struct SimpleCli<'a> {
     commands: BTreeMap<String, SimpleCommand>,
     shutdown_manager: &'a mut dyn ShutdownManager,
     uefi_boot_services: Option<&'a mut crate::uefi::boot_services::EfiBootServices>,
+    uefi_image: Option<crate::uefi::types::EfiHandle>,
     prompt: String,
 }
 
@@ -365,6 +366,7 @@ impl<'a> SimpleCli<'a> {
             commands,
             shutdown_manager,
             uefi_boot_services: None,
+            uefi_image: None,
             prompt: "timeos".to_string(),
         }
     }
@@ -373,18 +375,36 @@ impl<'a> SimpleCli<'a> {
         console: Console,
         shutdown_manager: &'a mut dyn ShutdownManager,
         uefi_boot_services: &'a mut crate::uefi::boot_services::EfiBootServices,
+        uefi_image: crate::uefi::types::EfiHandle,
     ) -> Self {
         let mut cli: SimpleCli<'_> = Self::new(console, shutdown_manager);
         cli.uefi_boot_services = Some(uefi_boot_services);
+        cli.uefi_image = Some(uefi_image);
         cli.commands.insert(
-            "uefi-debug-list-devices".to_string(),
+            "uefi-debug-boot-first-device".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, _args: Vec<String>| {
+                    let message: String;
                     if let Some(ref boot_services) = cli.uefi_boot_services {
-                        cli.print_line(&format!("{:?}", unsafe {
-                            boot_services.locate_all_bootable_handles()
-                        }));
+                        match unsafe { boot_services.locate_all_bootable_devices() } {
+                            Ok(devices) => {
+                                let mut message_buffer = String::new();
+                                for device in devices {
+                                    message_buffer.push_str(&format!("{:?}", unsafe {
+                                        boot_services
+                                            .chainload_image(cli.uefi_image.unwrap(), device.1)
+                                    }));
+                                }
+                                message = message_buffer;
+                            }
+                            Err(e) => {
+                                message = format!("Error locating bootable devices: {:?}", e);
+                            }
+                        }
+                    } else {
+                        message = "UEFI boot services not available".to_string();
                     }
+                    cli.print_line(&message);
                 },
                 "".to_string(),
                 "Lists all connected devices for debugging purposes".to_string(),
