@@ -58,7 +58,7 @@ impl EfiSimpleTextInputProtocol {
         };
         let status = unsafe { (self.read_key_stroke)(self, &mut buffer) };
         // EFI_SUCCESS
-        if status == EfiStatus(0) {
+        if status.is_success() {
             Some(buffer)
         } else {
             None

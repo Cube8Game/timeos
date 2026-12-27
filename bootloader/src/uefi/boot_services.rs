@@ -88,7 +88,7 @@ impl EfiBootServices {
                 &mut new_image_handle,
             )
         };
-        if status == EfiStatus(0) {
+        if status.is_success() {
             Some(new_image_handle)
         } else {
             None

@@ -78,7 +78,7 @@ impl fmt::Write for EfiSimpleTextOutputProtocol {
         let mut efi_string = EfiChar16::from_string(s.to_string()).ok_or(fmt::Error)?; // Convert the Rust string to a null-terminated EfiChar16 vector
         // SAFETY: EfiChar16::from_string(s) will always return a null-terminated string, and the pointer is valid for the duration of this function call.
         let status = unsafe { (self.efi_text_string)(self, efi_string.as_mut_ptr()) };
-        if status.0 == 0 {
+        if status.is_success() {
             Ok(())
         } else {
             Err(fmt::Error)

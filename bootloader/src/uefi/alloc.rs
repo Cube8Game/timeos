@@ -22,7 +22,7 @@ unsafe impl GlobalAlloc for EfiAllocator {
                 &mut buffer,
             )
         };
-        if status == EfiStatus(0) {
+        if status.is_success() {
             buffer as *mut u8
         } else {
             core::ptr::null_mut()
