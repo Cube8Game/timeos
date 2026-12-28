@@ -1,3 +1,5 @@
+use crate::uefi::text::EfiChar16;
+
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct EfiDevicePathProtocol {
@@ -14,4 +16,17 @@ impl EfiDevicePathProtocol {
             length: length.to_le_bytes(),
         }
     }
+}
+
+pub struct EfiDevicePathToTextProtocol {
+    convert_device_node_to_text: unsafe extern "efiapi" fn(
+        device_node: *const EfiDevicePathProtocol,
+        display_only: bool,
+        allow_shortcuts: bool,
+    ) -> *const EfiChar16,
+    convert_device_path_to_text: unsafe extern "efiapi" fn(
+        device_path: *const EfiDevicePathProtocol,
+        display_only: bool,
+        allow_shortcuts: bool,
+    ) -> *const EfiChar16,
 }

@@ -381,30 +381,14 @@ impl<'a> SimpleCli<'a> {
         cli.uefi_boot_services = Some(uefi_boot_services);
         cli.uefi_image = Some(uefi_image);
         cli.commands.insert(
-            "uefi-debug-boot-first-device".to_string(),
+            "uefi-debug-dpttp".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, _args: Vec<String>| {
-                    let message: String;
-                    if let Some(ref boot_services) = cli.uefi_boot_services {
-                        match unsafe { boot_services.locate_all_bootable_devices() } {
-                            Ok(devices) => {
-                                let mut message_buffer = String::new();
-                                for device in devices {
-                                    message_buffer.push_str(&format!("{:?}", unsafe {
-                                        boot_services
-                                            .chainload_image(cli.uefi_image.unwrap(), device.1)
-                                    }));
-                                }
-                                message = message_buffer;
-                            }
-                            Err(e) => {
-                                message = format!("Error locating bootable devices: {:?}", e);
-                            }
-                        }
-                    } else {
-                        message = "UEFI boot services not available".to_string();
+                    if let Some(ref uefi_boot_services) = cli.uefi_boot_services {
+                        cli.print_line(&format!("{:?}", unsafe {
+                            uefi_boot_services.get_device_path_to_text_protocol()
+                        }));
                     }
-                    cli.print_line(&message);
                 },
                 "".to_string(),
                 "Lists all connected devices for debugging purposes".to_string(),

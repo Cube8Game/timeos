@@ -3,7 +3,8 @@ use core::ffi::c_void;
 use alloc::vec::Vec;
 
 use crate::uefi::{
-    devices::EfiDevicePathProtocol,
+    devices::{EfiDevicePathProtocol, EfiDevicePathToTextProtocol},
+    guids::EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID,
     text::EfiChar16,
     types::{EfiEvent, EfiGuid, EfiHandle, EfiStatus},
 };
@@ -88,7 +89,11 @@ pub struct EfiBootServices {
     open_protocol_information: usize,
     protocols_per_handle: usize,
     locate_handle_buffer: usize,
-    locate_protocol: usize,
+    locate_protocol: unsafe extern "efiapi" fn(
+        protocol: *mut EfiGuid,
+        registration: *mut c_void,
+        interface: *mut *mut c_void,
+    ) -> EfiStatus,
     install_multiple_protocol_interfaces: usize,
     uninstall_multiple_protocol_interfaces: usize,
     calculate_crc32: usize,
@@ -173,9 +178,11 @@ impl EfiBootServices {
                     &mut device_path as *mut _ as *mut *mut c_void,
                 )
             };
-            if status.is_success() && !device_path.is_null() {
-                bootable_handles.push((handle, device_path.cast_const()));
+            if !status.is_success() || device_path.is_null() {
+                continue;
             }
+
+            bootable_handles.push((handle, device_path.cast_const()));
         }
 
         Ok(bootable_handles)
@@ -200,5 +207,18 @@ impl EfiBootServices {
         }
 
         Ok(new_image_handle)
+    }
+
+    pub unsafe fn get_device_path_to_text_protocol(
+        &self,
+    ) -> Result<*mut EfiDevicePathToTextProtocol, EfiStatus> {
+        let mut protocol: *mut c_void = core::ptr::null_mut();
+        let mut guid = EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID;
+        let status =
+            unsafe { (self.locate_protocol)(&mut guid, core::ptr::null_mut(), &mut protocol) };
+        if !status.is_success() {
+            return Err(status);
+        }
+        Ok(protocol as *mut EfiDevicePathToTextProtocol)
     }
 }
