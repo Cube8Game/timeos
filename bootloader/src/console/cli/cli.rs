@@ -381,13 +381,20 @@ impl<'a> SimpleCli<'a> {
         cli.uefi_boot_services = Some(uefi_boot_services);
         cli.uefi_image = Some(uefi_image);
         cli.commands.insert(
-            "uefi-debug-dpttp".to_string(),
+            "uefi-debug-list-devices".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, _args: Vec<String>| {
                     if let Some(ref uefi_boot_services) = cli.uefi_boot_services {
-                        cli.print_line(&format!("{:?}", unsafe {
-                            uefi_boot_services.get_device_path_to_text_protocol()
-                        }));
+                        let message =
+                            match unsafe { uefi_boot_services.locate_all_bootable_devices() } {
+                                Ok(devices) => {
+                                    let display_paths: Vec<&str> =
+                                        devices.iter().map(|d| &d.2 as &str).collect();
+                                    &format!("{}", display_paths.join("\n"))
+                                }
+                                Err(e) => &format!("{:?}", e),
+                            };
+                        cli.print_line(message);
                     }
                 },
                 "".to_string(),

@@ -1,6 +1,6 @@
 use core::ffi::c_void;
 
-use alloc::vec::Vec;
+use alloc::{string::String, vec::Vec};
 
 use crate::uefi::{
     devices::{EfiDevicePathProtocol, EfiDevicePathToTextProtocol},
@@ -165,9 +165,11 @@ impl EfiBootServices {
 
     pub unsafe fn locate_all_bootable_devices(
         &self,
-    ) -> Result<Vec<(EfiHandle, *const EfiDevicePathProtocol)>, EfiStatus> {
+    ) -> Result<Vec<(EfiHandle, *const EfiDevicePathProtocol, String)>, EfiStatus> {
         let handles = unsafe { self.locate_all_handles()? };
         let mut bootable_handles = Vec::new();
+        let path_to_text_protocol =
+            unsafe { self.get_device_path_to_text_protocol()?.as_ref() }.unwrap();
 
         for handle in handles {
             let mut device_path: *mut EfiDevicePathProtocol = core::ptr::null_mut();
@@ -182,7 +184,11 @@ impl EfiBootServices {
                 continue;
             }
 
-            bootable_handles.push((handle, device_path.cast_const()));
+            bootable_handles.push((handle, device_path.cast_const(), unsafe {
+                path_to_text_protocol
+                    .device_path_to_display_text(device_path.as_ref().unwrap())
+                    .unwrap()
+            }));
         }
 
         Ok(bootable_handles)
