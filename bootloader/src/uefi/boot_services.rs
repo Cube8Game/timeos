@@ -1,7 +1,5 @@
 use core::ffi::c_void;
 
-use alloc::{string::String, vec::Vec};
-
 use crate::uefi::{
     devices::{EfiDevicePathProtocol, EfiDevicePathToTextProtocol},
     guids::EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID,
@@ -10,14 +8,6 @@ use crate::uefi::{
 };
 
 use super::{table::EfiTableHeader, types::EfiMemoryType};
-
-#[repr(u32)]
-#[derive(Debug, Clone, Copy)]
-pub enum EfiLocateSearchType {
-    AllHandles = 0,
-    ByRegister = 1,
-    ByProtocol = 2,
-}
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -54,13 +44,7 @@ pub struct EfiBootServices {
     ) -> EfiStatus,
     _reserved: usize,
     register_protocol_notify: usize,
-    locate_handle: unsafe extern "efiapi" fn(
-        search_type: EfiLocateSearchType,
-        protocol: *const EfiGuid,
-        search_key: *mut c_void,
-        buffer_size: *mut usize,
-        buffer: *mut EfiHandle,
-    ) -> EfiStatus,
+    locate_handle: usize,
     locate_device_path: usize,
     install_configuration_table: usize,
     load_image: unsafe extern "efiapi" fn(
@@ -124,74 +108,6 @@ impl EfiBootServices {
         } else {
             Err(status)
         }
-    }
-
-    pub unsafe fn locate_all_handles(&self) -> Result<Vec<EfiHandle>, EfiStatus> {
-        let mut buffer_size: usize = 0;
-        let status = unsafe {
-            (self.locate_handle)(
-                EfiLocateSearchType::AllHandles,
-                core::ptr::null(),
-                core::ptr::null_mut(),
-                &mut buffer_size,
-                core::ptr::null_mut(),
-            )
-        };
-        if status != EfiStatus::BUFFER_TOO_SMALL {
-            if status.is_success() && buffer_size == 0 {
-                return Ok(Vec::new());
-            }
-            return Err(status);
-        }
-
-        let mut handles: Vec<EfiHandle> =
-            Vec::with_capacity(buffer_size / core::mem::size_of::<EfiHandle>());
-        let status = unsafe {
-            (self.locate_handle)(
-                EfiLocateSearchType::AllHandles,
-                core::ptr::null(),
-                core::ptr::null_mut(),
-                &mut buffer_size,
-                handles.as_mut_ptr(),
-            )
-        };
-        if !status.is_success() {
-            return Err(status);
-        }
-
-        unsafe { handles.set_len(buffer_size / core::mem::size_of::<EfiHandle>()) };
-        Ok(handles)
-    }
-
-    pub unsafe fn locate_all_bootable_devices(
-        &self,
-    ) -> Result<Vec<(EfiHandle, *const EfiDevicePathProtocol, String)>, EfiStatus> {
-        let handles = unsafe { self.locate_all_handles()? };
-        let mut bootable_handles = Vec::new();
-        let path_to_text_protocol =
-            unsafe { self.get_device_path_to_text_protocol()?.as_ref() }.unwrap();
-
-        for handle in handles {
-            let mut device_path: *mut EfiDevicePathProtocol = core::ptr::null_mut();
-            let status = unsafe {
-                (self.handle_protocol)(
-                    handle,
-                    &crate::uefi::guids::EFI_DEVICE_PATH_PROTOCOL_GUID,
-                    &mut device_path as *mut _ as *mut *mut c_void,
-                )
-            };
-            if !status.is_success() || device_path.is_null() {
-                continue;
-            }
-
-            bootable_handles.push((handle, device_path.cast_const(), unsafe {
-                path_to_text_protocol
-                    .device_path_to_display_text(device_path.as_ref().unwrap())
-                    .unwrap()
-            }));
-        }
-
-        Ok(bootable_handles)
     }
 
     pub unsafe fn chainload_image(
