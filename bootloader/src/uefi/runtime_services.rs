@@ -1,5 +1,7 @@
 use core::ffi::c_void;
+use core::fmt::Display;
 
+use alloc::rc::Rc;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use alloc::{format, vec};
@@ -7,7 +9,7 @@ use alloc::{format, vec};
 use crate::shutdown::ShutdownManager;
 use crate::uefi::guids::EFI_GLOBAL_VARIABLE;
 use crate::uefi::table::EfiTableHeader;
-use crate::uefi::text::{EfiChar16, efi_char16_to_string};
+use crate::uefi::text::{EfiChar16, efi_char16_buffer_to_string};
 use crate::uefi::types::{EfiGuid, EfiStatus};
 
 #[repr(C)]
@@ -104,7 +106,7 @@ impl EfiRuntimeServices {
             Err(status)
         };
     }
-    pub fn get_boot_order(&self) -> Result<Vec<String>, EfiStatus> {
+    pub fn get_boot_order(&self) -> Result<Vec<EfiLoadOption>, EfiStatus> {
         // TODO: Don't unwrap; change EfiChar16 to return a Result instead of an Option and propagate the error here.
         let mut efi_global_variable = EFI_GLOBAL_VARIABLE;
         unsafe {
@@ -122,28 +124,56 @@ impl EfiRuntimeServices {
                         let mut variable_name =
                             EfiChar16::from_string(format!("Boot{:04x}", boot_index)).unwrap();
                         // TODO: Remove unwrap
-                        let load_option_vec = self
-                            .get_variable_buffer(
+                        let load_option: EfiLoadOption = EfiLoadOption::from_buffer_unchecked(
+                            self.get_variable_buffer(
                                 variable_name.as_mut_ptr(),
                                 &mut efi_global_variable,
                             )
-                            .unwrap();
-                        // let attributes = u32::from_le_bytes([
-                        //     load_option_vec[0],
-                        //     load_option_vec[1],
-                        //     load_option_vec[2],
-                        //     load_option_vec[3],
-                        // ]);
-                        // let file_path_list_length =
-                        //     u16::from_le_bytes([load_option_vec[4], load_option_vec[5]]);
-                        let description =
-                            efi_char16_to_string(load_option_vec.as_ptr().add(6) as *mut EfiChar16)
-                                .unwrap();
-                        // TODO: Add FilePathList and OptionalData
-                        description
+                            .unwrap()
+                            .into(),
+                        );
+                        load_option
                     })
                     .collect()
             })
         }
+    }
+}
+
+// TODO: Find some way to make this struct actually binary compatible with its UEFI counterpart
+/// This struct in an abstraction around the EFI boot option struct, but it is NOT binary compatible with UEFI's EFI_LOAD_OPTION
+#[derive(Debug, Clone)]
+pub struct EfiLoadOption(Rc<[u8]>);
+
+impl EfiLoadOption {
+    pub unsafe fn from_buffer_unchecked(buffer: Rc<[u8]>) -> Self {
+        Self(buffer)
+    }
+    pub fn from_buffer(buffer: Rc<[u8]>) -> Option<Self> {
+        if let (Some(file_path_list_length_0), Some(file_path_list_length_1)) =
+            (buffer.get(4), buffer.get(5))
+        {
+            let file_path_list_length =
+                u16::from_le_bytes([*file_path_list_length_0, *file_path_list_length_1]);
+            if buffer.len() >= 6 + file_path_list_length as usize {
+                return Some(unsafe { Self::from_buffer_unchecked(buffer) });
+            }
+        }
+        None
+    }
+    pub fn get_attributes(&self) -> u32 {
+        u32::from_le_bytes([self.0[0], self.0[1], self.0[2], self.0[3]])
+    }
+    pub fn get_file_path_list_length(&self) -> u16 {
+        u16::from_le_bytes([self.0[4], self.0[5]])
+    }
+    pub fn get_description(&self) -> String {
+        efi_char16_buffer_to_string(&self.0[6..])
+    }
+}
+
+impl Display for EfiLoadOption {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}", self.get_description())
     }
 }

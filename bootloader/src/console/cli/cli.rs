@@ -390,7 +390,13 @@ impl<'a> SimpleCli<'a> {
                 |cli: &mut SimpleCli, _args: Vec<String>| {
                     if let Some(ref uefi_runtime_services) = cli.uefi_runtime_services {
                         let message = match uefi_runtime_services.get_boot_order() {
-                            Ok(boot_order) => &format!("{:?}", boot_order),
+                            Ok(boot_order) => &format!(
+                                "{:?}",
+                                boot_order
+                                    .iter()
+                                    .map(|boot_option| boot_option.get_description())
+                                    .collect::<Vec<String>>()
+                            ),
                             Err(e) => &format!("{:?}", e),
                         };
                         cli.print_line(message);

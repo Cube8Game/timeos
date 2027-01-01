@@ -39,6 +39,13 @@ impl EfiChar16 {
         result.push(Self(0)); // Null-terminate the string
         Some(result)
     }
+
+    pub fn to_char(&self) -> Option<char> {
+        if self.0 == 0 {
+            return None;
+        }
+        char::from_u32(self.0 as u32)
+    }
 }
 
 pub unsafe fn efi_char16_to_string(efi_string: *const EfiChar16) -> Option<String> {
@@ -59,4 +66,17 @@ pub unsafe fn efi_char16_to_string(efi_string: *const EfiChar16) -> Option<Strin
         current = unsafe { current.add(1) };
     }
     Some(result)
+}
+
+pub fn efi_char16_buffer_to_string(buffer: &[u8]) -> String {
+    // TODO: Initialize result with capacity to reduce unnecessary allocations
+    let mut result = String::new();
+    for c in buffer.chunks_exact(2) {
+        if let Some(c) = EfiChar16(u16::from_le_bytes([c[0], c[1]])).to_char() {
+            result.push(c);
+        } else {
+            break;
+        }
+    }
+    result
 }
