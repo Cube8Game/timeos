@@ -270,6 +270,7 @@ pub struct SimpleCli<'a> {
     commands: BTreeMap<String, SimpleCommand>,
     shutdown_manager: &'a mut dyn ShutdownManager,
     uefi_boot_services: Option<&'a mut crate::uefi::boot_services::EfiBootServices>,
+    uefi_runtime_services: Option<&'a mut crate::uefi::runtime_services::EfiRuntimeServices>,
     uefi_image: Option<crate::uefi::types::EfiHandle>,
     prompt: String,
 }
@@ -366,6 +367,7 @@ impl<'a> SimpleCli<'a> {
             commands,
             shutdown_manager,
             uefi_boot_services: None,
+            uefi_runtime_services: None,
             uefi_image: None,
             prompt: "timeos".to_string(),
         }
@@ -375,30 +377,27 @@ impl<'a> SimpleCli<'a> {
         console: Console,
         shutdown_manager: &'a mut dyn ShutdownManager,
         uefi_boot_services: &'a mut crate::uefi::boot_services::EfiBootServices,
+        uefi_runtime_services: &'a mut crate::uefi::runtime_services::EfiRuntimeServices,
         uefi_image: crate::uefi::types::EfiHandle,
     ) -> Self {
         let mut cli: SimpleCli<'_> = Self::new(console, shutdown_manager);
         cli.uefi_boot_services = Some(uefi_boot_services);
+        cli.uefi_runtime_services = Some(uefi_runtime_services);
         cli.uefi_image = Some(uefi_image);
         cli.commands.insert(
-            "uefi-debug-list-devices".to_string(),
+            "uefi-debug-bootorder".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, _args: Vec<String>| {
-                    if let Some(ref uefi_boot_services) = cli.uefi_boot_services {
-                        let message =
-                            match unsafe { uefi_boot_services.locate_all_bootable_devices() } {
-                                Ok(devices) => {
-                                    let display_paths: Vec<&str> =
-                                        devices.iter().map(|d| &d.2 as &str).collect();
-                                    &format!("{}", display_paths.join("\n"))
-                                }
-                                Err(e) => &format!("{:?}", e),
-                            };
+                    if let Some(ref uefi_runtime_services) = cli.uefi_runtime_services {
+                        let message = match uefi_runtime_services.get_boot_order() {
+                            Ok(boot_order) => &format!("{:?}", boot_order),
+                            Err(e) => &format!("{:?}", e),
+                        };
                         cli.print_line(message);
                     }
                 },
                 "".to_string(),
-                "Lists all connected devices for debugging purposes".to_string(),
+                "Gets the BootOrder global variable from UEFI".to_string(),
             ),
         );
         cli

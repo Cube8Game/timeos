@@ -61,6 +61,7 @@ pub extern "efiapi" fn efi_main(image_handle: EfiHandle, system_table: *mut EfiS
         console,
         shutdown_manager,
         unsafe { system_table.boot_services.as_mut().unwrap() },
+        unsafe { system_table.runtime_services.as_mut().unwrap() },
         image_handle,
     ));
 
