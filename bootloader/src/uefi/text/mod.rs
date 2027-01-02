@@ -3,7 +3,10 @@ extern crate alloc;
 pub mod input;
 pub mod output;
 
-use core::{fmt::Display, ptr::NonNull};
+use core::{
+    fmt::{Debug, Display},
+    ptr::NonNull,
+};
 
 use alloc::{
     string::{FromUtf16Error, String},
@@ -113,19 +116,8 @@ impl Display for EfiString {
     }
 }
 
-pub unsafe fn efi_char16_to_string(efi_string: *const EfiChar16) -> Option<String> {
-    if efi_string.is_null() {
-        return None;
+impl Debug for EfiString {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "\"{}\"", self)
     }
-    Some(unsafe { EfiString::from_ptr(efi_string).to_string().ok() }?)
-}
-
-pub fn efi_char16_buffer_to_string(buffer: &[u8]) -> String {
-    EfiString::from_vec(
-        buffer
-            .chunks_exact(2)
-            .map(|c| EfiChar16(u16::from_le_bytes([c[0], c[1]])))
-            .collect(),
-    )
-    .to_string_lossy()
 }

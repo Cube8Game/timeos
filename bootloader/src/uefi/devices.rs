@@ -1,6 +1,6 @@
 use alloc::string::String;
 
-use crate::uefi::text::{EfiChar16, efi_char16_to_string};
+use crate::uefi::text::{EfiChar16, EfiString};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -36,10 +36,7 @@ pub struct EfiDevicePathToTextProtocol {
 }
 
 impl EfiDevicePathToTextProtocol {
-    pub unsafe fn device_path_to_display_text(
-        &self,
-        path: &EfiDevicePathProtocol,
-    ) -> Option<String> {
-        unsafe { efi_char16_to_string((self.convert_device_path_to_text)(path, true, true)) }
+    pub unsafe fn device_path_to_display_text(&self, path: &EfiDevicePathProtocol) -> EfiString {
+        unsafe { EfiString::from_ptr((self.convert_device_path_to_text)(path, true, true)) }
     }
 }

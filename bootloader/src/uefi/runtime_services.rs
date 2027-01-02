@@ -2,14 +2,14 @@ use core::ffi::c_void;
 use core::fmt::Display;
 
 use alloc::rc::Rc;
-use alloc::string::{String, ToString};
+use alloc::string::ToString;
 use alloc::vec::Vec;
 use alloc::{format, vec};
 
 use crate::shutdown::ShutdownManager;
 use crate::uefi::guids::EFI_GLOBAL_VARIABLE;
 use crate::uefi::table::EfiTableHeader;
-use crate::uefi::text::{EfiChar16, efi_char16_buffer_to_string};
+use crate::uefi::text::{EfiChar16, EfiString};
 use crate::uefi::types::{EfiGuid, EfiStatus};
 
 #[repr(C)]
@@ -202,8 +202,13 @@ impl EfiLoadOption {
     pub fn get_file_path_list_length(&self) -> u16 {
         u16::from_le_bytes([self.0[4], self.0[5]])
     }
-    pub fn get_description(&self) -> String {
-        efi_char16_buffer_to_string(&self.0[6..])
+    pub fn get_description(&self) -> EfiString {
+        EfiString::from_vec(
+            self.0[6..]
+                .chunks_exact(2)
+                .map(|c| EfiChar16(u16::from_le_bytes([c[0], c[1]])))
+                .collect(),
+        )
     }
 }
 

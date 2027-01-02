@@ -16,7 +16,7 @@ use crate::{
     },
     output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
-    uefi::runtime_services::EfiLoadOption,
+    uefi::{runtime_services::EfiLoadOption, text::EfiString},
 };
 
 pub struct CliLineBuffer {
@@ -400,7 +400,7 @@ impl<'a> SimpleCli<'a> {
                                     boot_order
                                         .iter()
                                         .map(|(_name, boot_option)| boot_option.get_description())
-                                        .collect::<Vec<String>>()
+                                        .collect::<Vec<EfiString>>()
                                 )
                             }
                             Err(e) => &format!("{:?}", e),
