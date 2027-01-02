@@ -1,6 +1,7 @@
 use core::ffi::c_void;
 use core::fmt::Display;
 
+use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -39,7 +40,13 @@ pub struct EfiRuntimeServices {
         data: *mut c_void,
     ) -> EfiStatus,
     get_next_variable_name: usize,
-    set_variable: usize,
+    set_variable: unsafe extern "efiapi" fn(
+        variable_name: *mut EfiChar16,
+        vendor_guid: *mut EfiGuid,
+        attributes: u32,
+        data_size: usize,
+        data: *mut c_void,
+    ) -> EfiStatus,
     get_next_high_monotonic_count: usize,
     reset_system: unsafe extern "efiapi" fn(
         reset_type: EfiResetType,
@@ -106,7 +113,27 @@ impl EfiRuntimeServices {
             Err(status)
         };
     }
-    pub fn get_boot_order(&self) -> Result<Vec<EfiLoadOption>, EfiStatus> {
+
+    pub unsafe fn set_variable(
+        &self,
+        variable_name: *mut EfiChar16,
+        vendor_guid: *mut EfiGuid,
+        mut attributes: u32,
+        new_value: &mut [u8],
+    ) -> EfiStatus {
+        unsafe {
+            let mut data_size = new_value.len();
+            (self.set_variable)(
+                variable_name,
+                vendor_guid,
+                attributes,
+                data_size,
+                new_value.as_mut_ptr() as *mut c_void,
+            )
+        }
+    }
+
+    pub fn get_boot_order(&self) -> Result<BTreeMap<u16, EfiLoadOption>, EfiStatus> {
         // TODO: Don't unwrap; change EfiChar16 to return a Result instead of an Option and propagate the error here.
         let mut efi_global_variable = EFI_GLOBAL_VARIABLE;
         unsafe {
@@ -132,10 +159,24 @@ impl EfiRuntimeServices {
                             .unwrap()
                             .into(),
                         );
-                        load_option
+                        (boot_index, load_option)
                     })
                     .collect()
             })
+        }
+    }
+
+    pub unsafe fn set_next_boot(&self, n: u16) -> EfiStatus {
+        let mut efi_global_variable = EFI_GLOBAL_VARIABLE;
+        unsafe {
+            self.set_variable(
+                EfiChar16::from_string("BootNext".to_string())
+                    .unwrap()
+                    .as_mut_ptr(),
+                &mut efi_global_variable,
+                7,
+                &mut n.to_le_bytes(),
+            )
         }
     }
 }

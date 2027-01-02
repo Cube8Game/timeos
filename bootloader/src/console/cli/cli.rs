@@ -16,6 +16,7 @@ use crate::{
     },
     output::handler::ConsoleOutputHandler,
     shutdown::ShutdownManager,
+    uefi::runtime_services::EfiLoadOption,
 };
 
 pub struct CliLineBuffer {
@@ -272,6 +273,7 @@ pub struct SimpleCli<'a> {
     uefi_boot_services: Option<&'a mut crate::uefi::boot_services::EfiBootServices>,
     uefi_runtime_services: Option<&'a mut crate::uefi::runtime_services::EfiRuntimeServices>,
     uefi_image: Option<crate::uefi::types::EfiHandle>,
+    uefi_boot_order_cache: Option<BTreeMap<u16, EfiLoadOption>>,
     prompt: String,
 }
 
@@ -369,6 +371,7 @@ impl<'a> SimpleCli<'a> {
             uefi_boot_services: None,
             uefi_runtime_services: None,
             uefi_image: None,
+            uefi_boot_order_cache: None,
             prompt: "timeos".to_string(),
         }
     }
@@ -385,18 +388,21 @@ impl<'a> SimpleCli<'a> {
         cli.uefi_runtime_services = Some(uefi_runtime_services);
         cli.uefi_image = Some(uefi_image);
         cli.commands.insert(
-            "uefi-debug-bootorder".to_string(),
+            "uefi-debug-cache-bootorder".to_string(),
             SimpleCommand::new(
                 |cli: &mut SimpleCli, _args: Vec<String>| {
                     if let Some(ref uefi_runtime_services) = cli.uefi_runtime_services {
                         let message = match uefi_runtime_services.get_boot_order() {
-                            Ok(boot_order) => &format!(
-                                "{:?}",
-                                boot_order
-                                    .iter()
-                                    .map(|boot_option| boot_option.get_description())
-                                    .collect::<Vec<String>>()
-                            ),
+                            Ok(boot_order) => {
+                                cli.uefi_boot_order_cache = Some(boot_order.clone());
+                                &format!(
+                                    "{:?}",
+                                    boot_order
+                                        .iter()
+                                        .map(|(_name, boot_option)| boot_option.get_description())
+                                        .collect::<Vec<String>>()
+                                )
+                            }
                             Err(e) => &format!("{:?}", e),
                         };
                         cli.print_line(message);
@@ -404,6 +410,41 @@ impl<'a> SimpleCli<'a> {
                 },
                 "".to_string(),
                 "Gets the BootOrder global variable from UEFI".to_string(),
+            ),
+        );
+        cli.commands.insert(
+            "uefi-debug-reboot-nth".to_string(),
+            SimpleCommand::new(
+                |cli: &mut SimpleCli, args: Vec<String>| {
+                    let Some(n_str) = args.get(0) else {
+                        cli.print("Please enter which boot option you want to proceed with.");
+                        return;
+                    };
+                    let Ok(n): Result<usize, _> = n_str.parse() else {
+                        cli.print("Please enter a number.");
+                        return;
+                    };
+                    let Some(ref boot_order) = cli.uefi_boot_order_cache else {
+                        cli.print("Boot order not cached.");
+                        return;
+                    };
+                    let Some(boot_option) = boot_order.keys().nth(n) else {
+                        cli.print("Please enter a number in range.");
+                        return;
+                    };
+                    let Some(ref runtime_services) = cli.uefi_runtime_services else {
+                        cli.print("Runtime services not found.");
+                        return;
+                    };
+                    let status = unsafe { runtime_services.set_next_boot(*boot_option) };
+                    if !status.is_success() {
+                        cli.print(&format!("Failed to set NextBoot: {:?}", status));
+                        return;
+                    }
+                    cli.shutdown_manager.reboot(false);
+                },
+                "".to_string(),
+                "Reboots into the nth entry in the cached BootOrder".to_string(),
             ),
         );
         cli
