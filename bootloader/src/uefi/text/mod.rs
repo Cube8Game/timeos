@@ -3,10 +3,15 @@ extern crate alloc;
 pub mod input;
 pub mod output;
 
-use alloc::{string::String, vec::Vec};
+use core::{fmt::Display, ptr::NonNull};
+
+use alloc::{
+    string::{FromUtf16Error, String},
+    vec::Vec,
+};
 
 #[repr(transparent)]
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd, Eq, Ord)]
 pub struct EfiChar16(pub u16);
 
 impl EfiChar16 {
@@ -38,35 +43,89 @@ impl EfiChar16 {
     }
 }
 
+#[derive(PartialEq, PartialOrd, Eq, Ord)]
+pub struct EfiString {
+    vec: Vec<EfiChar16>,
+}
+
+impl EfiString {
+    pub fn to_string(&self) -> Result<String, FromUtf16Error> {
+        String::from_utf16(
+            self.vec
+                .iter()
+                .map(|c| c.0)
+                .collect::<Vec<u16>>()
+                .as_slice(),
+        )
+    }
+
+    pub fn to_string_lossy(&self) -> String {
+        String::from_utf16_lossy(
+            self.vec
+                .iter()
+                .map(|c| c.0)
+                .collect::<Vec<u16>>()
+                .as_slice(),
+        )
+    }
+
+    pub fn from_vec(mut vec: Vec<EfiChar16>) -> Self {
+        vec.push(EfiChar16(0));
+        Self { vec }
+    }
+
+    pub fn from_slice(slice: &[EfiChar16]) -> Self {
+        Self::from_vec(Vec::from(slice))
+    }
+
+    pub fn empty() -> Self {
+        Self::from_vec(Vec::new())
+    }
+
+    pub unsafe fn from_ptr(ptr: *const EfiChar16) -> Self {
+        let mut result_vec = Vec::new();
+        let mut current = ptr;
+
+        while unsafe { current.read() } != EfiChar16(0) {
+            result_vec.push(unsafe { current.read() });
+            current = unsafe { current.add(1) };
+        }
+
+        Self::from_vec(result_vec)
+    }
+
+    pub fn push(&mut self, c: EfiChar16) {
+        self.vec.insert(self.vec.len(), c);
+    }
+
+    pub fn as_ptr(&self) -> *const EfiChar16 {
+        self.vec.as_ptr()
+    }
+
+    pub fn as_mut_ptr(&mut self) -> *const EfiChar16 {
+        self.vec.as_mut_ptr()
+    }
+}
+
+impl Display for EfiString {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}", self.to_string().ok().ok_or(core::fmt::Error)?)
+    }
+}
+
 pub unsafe fn efi_char16_to_string(efi_string: *const EfiChar16) -> Option<String> {
     if efi_string.is_null() {
         return None;
     }
-
-    let mut result = String::new();
-    let mut current = efi_string;
-
-    while (unsafe { *current }).0 != 0 {
-        let c = (unsafe { *current }).0 as u32;
-        if let Some(ch) = core::char::from_u32(c) {
-            result.push(ch);
-        } else {
-            return None;
-        }
-        current = unsafe { current.add(1) };
-    }
-    Some(result)
+    Some(unsafe { EfiString::from_ptr(efi_string).to_string().ok() }?)
 }
 
 pub fn efi_char16_buffer_to_string(buffer: &[u8]) -> String {
-    // TODO: Initialize result with capacity to reduce unnecessary allocations
-    let mut result = String::new();
-    for c in buffer.chunks_exact(2) {
-        if let Some(c) = EfiChar16(u16::from_le_bytes([c[0], c[1]])).to_char() {
-            result.push(c);
-        } else {
-            break;
-        }
-    }
-    result
+    EfiString::from_vec(
+        buffer
+            .chunks_exact(2)
+            .map(|c| EfiChar16(u16::from_le_bytes([c[0], c[1]])))
+            .collect(),
+    )
+    .to_string_lossy()
 }
