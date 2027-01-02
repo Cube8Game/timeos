@@ -1,5 +1,3 @@
-use alloc::string::String;
-
 use crate::uefi::text::{EfiChar16, EfiString};
 
 #[repr(C)]

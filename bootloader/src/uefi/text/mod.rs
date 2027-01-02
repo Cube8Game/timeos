@@ -3,10 +3,7 @@ extern crate alloc;
 pub mod input;
 pub mod output;
 
-use core::{
-    fmt::{Debug, Display},
-    ptr::NonNull,
-};
+use core::fmt::{Debug, Display};
 
 use alloc::{
     string::{FromUtf16Error, String},
