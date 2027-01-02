@@ -273,7 +273,7 @@ pub struct SimpleCli<'a> {
     uefi_boot_services: Option<&'a mut crate::uefi::boot_services::EfiBootServices>,
     uefi_runtime_services: Option<&'a mut crate::uefi::runtime_services::EfiRuntimeServices>,
     uefi_image: Option<crate::uefi::types::EfiHandle>,
-    uefi_boot_order_cache: Option<BTreeMap<u16, EfiLoadOption>>,
+    uefi_boot_order_cache: Option<Vec<(u16, EfiLoadOption)>>,
     prompt: String,
 }
 
@@ -428,7 +428,7 @@ impl<'a> SimpleCli<'a> {
                         cli.print("Boot order not cached.");
                         return;
                     };
-                    let Some(boot_option) = boot_order.keys().nth(n) else {
+                    let Some((boot_option, _)) = boot_order.get(n) else {
                         cli.print("Please enter a number in range.");
                         return;
                     };

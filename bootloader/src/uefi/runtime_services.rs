@@ -133,7 +133,7 @@ impl EfiRuntimeServices {
         }
     }
 
-    pub fn get_boot_order(&self) -> Result<BTreeMap<u16, EfiLoadOption>, EfiStatus> {
+    pub fn get_boot_order(&self) -> Result<Vec<(u16, EfiLoadOption)>, EfiStatus> {
         // TODO: Don't unwrap; change EfiChar16 to return a Result instead of an Option and propagate the error here.
         let mut efi_global_variable = EFI_GLOBAL_VARIABLE;
         unsafe {
