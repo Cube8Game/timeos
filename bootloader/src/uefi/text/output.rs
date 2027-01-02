@@ -2,7 +2,7 @@ use core::fmt;
 
 use alloc::string::ToString as _;
 
-use crate::uefi::types::EfiStatus;
+use crate::uefi::{text::EfiString, types::EfiStatus};
 
 use super::EfiChar16;
 
@@ -75,7 +75,7 @@ impl EfiSimpleTextOutputProtocol {
 
 impl fmt::Write for EfiSimpleTextOutputProtocol {
     fn write_str(&mut self, s: &str) -> fmt::Result {
-        let mut efi_string = EfiChar16::from_string(s.to_string()); // Convert the Rust string to a null-terminated EfiChar16 vector
+        let mut efi_string = EfiString::from_string(s.to_string()); // Convert the Rust string to a null-terminated EfiChar16 vector
         // SAFETY: EfiChar16::from_string(s) will always return a null-terminated string, and the pointer is valid for the duration of this function call.
         let status = unsafe { (self.efi_text_string)(self, efi_string.as_mut_ptr()) };
         if status.is_success() {

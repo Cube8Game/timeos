@@ -3,10 +3,14 @@ extern crate alloc;
 pub mod input;
 pub mod output;
 
-use core::fmt::{Debug, Display};
+use core::{
+    fmt::{Debug, Display},
+    iter::Map,
+};
 
 use alloc::{
     string::{FromUtf16Error, String},
+    vec,
     vec::Vec,
 };
 
@@ -25,14 +29,6 @@ impl EfiChar16 {
             }
         }
         None
-    }
-
-    /// Converts a Rust `String` to a null-terminated vector of `EfiChar16`. Returns `None` if any character cannot be converted into an `EfiChar16`.
-    pub fn from_string(s: String) -> Vec<Self> {
-        let utf16_encoded = s.encode_utf16();
-        let mut result: Vec<EfiChar16> = utf16_encoded.map(|c| Self(c)).collect();
-        result.push(Self(0)); // Null-terminate the string
-        result
     }
 
     pub fn to_char(&self) -> Option<char> {
@@ -69,9 +65,26 @@ impl EfiString {
         )
     }
 
-    pub fn from_vec(mut vec: Vec<EfiChar16>) -> Self {
+    pub fn from_vec_no_replace(mut vec: Vec<EfiChar16>) -> Self {
         vec.push(EfiChar16(0));
         Self { vec }
+    }
+
+    fn fix_newline(iter: impl Iterator<Item = EfiChar16>) -> impl Iterator<Item = EfiChar16> {
+        iter.flat_map(|c| match c.to_char() {
+            Some('\n' | '\r') => vec![EfiChar16(b'\n' as u16), EfiChar16(b'\r' as u16)],
+            _ => vec![c],
+        })
+    }
+
+    pub fn from_vec(vec: Vec<EfiChar16>) -> Self {
+        Self::from_vec_no_replace(Self::fix_newline(vec.iter().copied()).collect())
+    }
+
+    pub fn from_string(s: String) -> Self {
+        let utf16_encoded = s.encode_utf16();
+        let result = Self::from_vec(utf16_encoded.map(|c| EfiChar16(c)).collect());
+        result
     }
 
     pub fn from_slice(slice: &[EfiChar16]) -> Self {
@@ -102,7 +115,7 @@ impl EfiString {
         self.vec.as_ptr()
     }
 
-    pub fn as_mut_ptr(&mut self) -> *const EfiChar16 {
+    pub fn as_mut_ptr(&mut self) -> *mut EfiChar16 {
         self.vec.as_mut_ptr()
     }
 }
