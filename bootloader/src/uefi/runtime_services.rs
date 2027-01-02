@@ -118,11 +118,11 @@ impl EfiRuntimeServices {
         &self,
         variable_name: *mut EfiChar16,
         vendor_guid: *mut EfiGuid,
-        mut attributes: u32,
+        attributes: u32,
         new_value: &mut [u8],
     ) -> EfiStatus {
         unsafe {
-            let mut data_size = new_value.len();
+            let data_size = new_value.len();
             (self.set_variable)(
                 variable_name,
                 vendor_guid,
