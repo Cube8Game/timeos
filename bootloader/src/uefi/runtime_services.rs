@@ -1,7 +1,6 @@
 use core::ffi::c_void;
 use core::fmt::Display;
 
-use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -134,13 +133,10 @@ impl EfiRuntimeServices {
     }
 
     pub fn get_boot_order(&self) -> Result<Vec<(u16, EfiLoadOption)>, EfiStatus> {
-        // TODO: Don't unwrap; change EfiChar16 to return a Result instead of an Option and propagate the error here.
         let mut efi_global_variable = EFI_GLOBAL_VARIABLE;
         unsafe {
             self.get_variable_buffer(
-                EfiChar16::from_string("BootOrder".to_string())
-                    .unwrap()
-                    .as_mut_ptr(),
+                EfiChar16::from_string("BootOrder".to_string()).as_mut_ptr(),
                 &mut efi_global_variable,
             )
             .map(|bytes| {
@@ -149,7 +145,7 @@ impl EfiRuntimeServices {
                     .map(|chunk| {
                         let boot_index = u16::from_le_bytes([chunk[0], chunk[1]]);
                         let mut variable_name =
-                            EfiChar16::from_string(format!("Boot{:04x}", boot_index)).unwrap();
+                            EfiChar16::from_string(format!("Boot{:04x}", boot_index));
                         // TODO: Remove unwrap
                         let load_option: EfiLoadOption = EfiLoadOption::from_buffer_unchecked(
                             self.get_variable_buffer(
@@ -170,9 +166,7 @@ impl EfiRuntimeServices {
         let mut efi_global_variable = EFI_GLOBAL_VARIABLE;
         unsafe {
             self.set_variable(
-                EfiChar16::from_string("BootNext".to_string())
-                    .unwrap()
-                    .as_mut_ptr(),
+                EfiChar16::from_string("BootNext".to_string()).as_mut_ptr(),
                 &mut efi_global_variable,
                 7,
                 &mut n.to_le_bytes(),

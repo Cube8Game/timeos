@@ -10,34 +10,24 @@ use alloc::{string::String, vec::Vec};
 pub struct EfiChar16(pub u16);
 
 impl EfiChar16 {
-    /// Converts a Rust `char` to an `EfiChar16`. Returns `None` if the character cannot be represented in ASCII (i.e., if it is greater than 127).
+    /// Converts a Rust `char` to an `EfiChar16`. Returns `None` if the character cannot be represented as a single 16 bit UTF-16 character.
     pub fn from_char(c: char) -> Option<Self> {
-        let char_num = c as u32;
-        // TODO: Handle non-ASCII characters properly (i.e., UTF-16 encoding)
-        if char_num >= 128 {
-            return None;
+        let mut buffer = [0; 2];
+        let char_slice = c.encode_utf16(&mut buffer);
+        if let Some(char_u16) = char_slice.get(0) {
+            if char_slice.len() == 1 {
+                return Some(Self(*char_u16));
+            }
         }
-        Some(Self(c as u16))
+        None
     }
 
     /// Converts a Rust `String` to a null-terminated vector of `EfiChar16`. Returns `None` if any character cannot be converted into an `EfiChar16`.
-    pub fn from_string(s: String) -> Option<Vec<Self>> {
-        let mut result = Vec::new();
-        for c in s.chars() {
-            if let Some(efi_char) = Self::from_char(c) {
-                match c {
-                    '\n' => {
-                        result.push(Self::from_char('\n')?);
-                        result.push(Self::from_char('\r')?);
-                    }
-                    _ => result.push(efi_char),
-                }
-            } else {
-                return None;
-            }
-        }
+    pub fn from_string(s: String) -> Vec<Self> {
+        let utf16_encoded = s.encode_utf16();
+        let mut result: Vec<EfiChar16> = utf16_encoded.map(|c| Self(c)).collect();
         result.push(Self(0)); // Null-terminate the string
-        Some(result)
+        result
     }
 
     pub fn to_char(&self) -> Option<char> {
